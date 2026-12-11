@@ -1,0 +1,73 @@
+# Platform safety - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/platform-safety/sample.mp4
+output_dir: ../../outputs/platform-safety
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.25
+  imgsz: 640
+  classes: [person, train]     # COCO "train" covers trams and metro cars too
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# The platform layout, drawn on the FIRST frame of the video. Points are fractions of the frame
+# (0-1, x to the right, y down); add "units: pixel" for pixels. It belongs to one camera view -
+# redraw it for another video (the README explains how).
+geometry:
+  # Platform edge and safety line as polylines, both running along the platform in the same
+  # direction. The danger strip is the area between them. On the sample the "safety line" is the
+  # track-side edge of the yellow tactile strip: people may queue on the strip, not past it.
+  edge: [[0.420, 1.0], [0.356, 0.699], [0.315, 0.549], [0.286, 0.469]]
+  safety_line: [[0.262, 1.0], [0.268, 0.699], [0.271, 0.549], [0.266, 0.469]]
+  # Track bed of this platform's track: where the train is looked for. Feet inside it are ignored
+  # (people inside a train standing at the platform, reflections in its windows). It stops short
+  # of the far end on purpose: there a train on the next track hangs over this track in the image.
+  # Draw it so that only a train on THIS track can cover it.
+  track: [[0.420, 1.0], [0.356, 0.699], [0.315, 0.549], [0.337, 0.549], [0.402, 0.659], [0.522, 0.799], [0.622, 1.0]]
+  # The watched platform; feet outside it (the far platform, the concourse) are ignored.
+  platform: [[0.0, 0.40], [0.292, 0.399], [0.286, 0.469], [0.315, 0.549], [0.356, 0.699], [0.420, 1.0], [0.0, 1.0]]
+  strip_width_m: null          # metres from the safety line to the edge, to report the closest approach in m
+
+camera:
+  follow: true                 # the sample is hand-held: move the geometry with the camera
+  features: 1500               # ORB features per frame (3000: same transforms within ~1 px, 2.5x slower)
+  scale: 1.0                   # 0.5 finds them on a half-size frame: 2x faster, but ~2 px less exact,
+                               # which shows up as false train motion on the sample
+  min_inliers: 40              # fewer matches and the previous transform is kept
+
+people:
+  foot: box                    # foot point: bottom-centre of the box ("mask": lowest part of the mask)
+  enter_seconds: 0.3           # beyond the line this long (net) before an event starts
+  leave_seconds: 0.5           # behind it this long (net) before the event ends
+  rejoin_seconds: 1.0          # a track lost beyond the line hands its event to a new id within ...
+  rejoin_distance: 0.05        # ... this share of the frame width
+  hidden_feet: true            # feet cut off by the frame or covered by someone in front: unknown
+  ignore_in_train: true        # feet on a train mask: inside the train or a reflection
+
+train:
+  present_coverage: 0.005      # share of the track zone covered by train masks: a train is there ...
+  absent_coverage: 0.002       # ... and gone at or below this (the zone is clean: see track above)
+  present_seconds: 0.3
+  absent_seconds: 0.5
+  moving_threshold: 0.08       # share of the train's pixels that changed over motion_gap_seconds
+  still_threshold: 0.015
+  moving_seconds: 0.5
+  still_seconds: 1.0
+  motion_gap_seconds: 0.2
+  diff_threshold: 25
+
+timeline_seconds: 1.0          # one timeline row per second
+panel: top-right
+
+annotation:
+  color_by: class              # colours come from the person's status (behind / beyond / boarding)
+  show_masks: true
+  show_boxes: false
+  show_traces: false

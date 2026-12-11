@@ -1,0 +1,54 @@
+# Vehicle attributes - default configuration: the motorway clip of vehicle-counting.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md). The junction clip has its
+# own file: junction.yaml (run.py --config projects/vehicle-attributes/junction.yaml).
+
+# The clip of vehicle-counting (German Autobahn A40 in Dortmund, filmed from a bridge): reused,
+# not duplicated.
+source: ../../assets/vehicle-counting/sample.mp4
+output_dir: ../../outputs/vehicle-attributes
+
+# Model, tracker and line copied unchanged from projects/vehicle-counting/config.yaml, so the
+# vehicles described here are exactly the ones vehicle-counting counts (21: 13 in, 8 out).
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  classes: [bicycle, car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 30
+
+# Counting line (from vehicle-counting). Stand at "start" and look towards "end": traffic
+# moving to your LEFT is "in" (here: towards the camera), to your RIGHT "out".
+line:
+  start: [0.75, 0.80]
+  end: [0.10, 0.80]
+  units: relative
+  anchor: center
+  min_frames: 1
+
+# Search: only the matching vehicles are marked in the video and flagged in the tables.
+# Keys color (or colour), direction, class, after, before (seconds); "|" lists alternatives.
+# Example: query: "color=white|silver/grey direction=out after=5". Empty = every vehicle.
+query: ""
+
+# How the colour of a vehicle is measured and named (logic.py; README "How a colour is named").
+colour:
+  frames: 5                    # pool the 5 largest clean frames of each vehicle
+  max_occlusion: 0.1           # a frame is not clean when other masks cover > 10 % of its box
+  erode_fraction: 0.05         # mask edge dropped: 5 % of the box's shorter side
+  bottom_fraction: 0.2         # bottom 20 % of the mask dropped (wheels, underside, shadow)
+  specular_l: 97               # raw L* >= 97 is a highlight
+  reference: road              # normalise to the road next to the vehicle (none = raw pixels)
+  chroma: 20                   # C* from which a pixel counts as coloured
+  colour_share: 0.25           # share of paint pixels one hue needs to name the vehicle by it
+  white_l: 84                  # white: 75th percentile of L* >= 84 ...
+  black_l: 33                  # ... black: 60th percentile of L* < 33; silver/grey between
+  unknown_below: 0.4           # lower confidence = "unknown"
+  min_pixels: 150              # fewer paint pixels per frame = "unknown" (too small / far)
+
+annotation:
+  mask_opacity: 0.45

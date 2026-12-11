@@ -1,0 +1,84 @@
+# Camera health - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+#
+# There is no model: every measure is classical image processing (OpenCV + numpy), so there is
+# no `model:`, `tracker:` or `annotation:` section, and --weights / --confidence / --device do
+# not apply.
+
+# The fixed-camera clip of vehicle-counting (German Autobahn A40, filmed from a bridge), reused,
+# not duplicated. It stores 25 fps footage at 30 fps, so every sixth frame repeats the one
+# before: a single repeated frame must not read as a frozen stream.
+source: ../../assets/vehicle-counting/sample.mp4
+output_dir: ../../outputs/camera-health
+
+# SIMULATED faults: each one degrades the frames between `start` and `end` (seconds of video
+# time) BEFORE the detector sees them, so the right answer is known exactly. They are not in
+# the source video. `faults: []` (or --no-faults) analyses a video as it is.
+#   blur   strength = Gaussian sigma in pixels of the input frame; `ramp` = seconds to full
+#   cover  strength = share of the frame covered; opacity 1 = opaque; corner bottom-left ...
+#   shift  strength = pixels of translation (direction_deg 0 = right, 90 = down), rotation_deg
+#   dark   strength = brightness gain below 1      bright  strength = gain above 1
+#   freeze the first frame of the fault is held until `end`
+# Nothing can be detected in the first detect.learn_seconds: the baseline is learned then.
+faults:
+  - {kind: blur, start: 4, end: 7, strength: 4, ramp: 0.5}
+  - {kind: cover, start: 8.5, end: 11.5, strength: 0.3}
+  - {kind: shift, start: 13, end: 16, strength: 20}
+  - {kind: freeze, start: 17, end: 19}
+
+# Detection settings (see README.md, "How it works"). Ratios are against each measure's own
+# baseline, learned over the first learn_seconds and then following slow changes while
+# nothing is wrong.
+detect:
+  long_side: 640               # frames are analysed at this size (long side, pixels)
+  cell_px: 40                  # grid cells of 40 x 40 analysis pixels (16 x 9 on 16:9 video)
+  learn_seconds: 2.0           # baseline learning at the start, after a cut, after a new view
+  hold_seconds: 0.5            # a condition must hold this long to raise an alarm ...
+  release_seconds: 1.0         # ... and be clear this long to end it
+  adapt_brightness_s: 30       # time constants with which the baselines follow slow changes
+  adapt_texture_s: 10
+  adapt_sharpness_s: 60
+  # blocked: textured cells whose contrast fell under collapse_ratio x their baseline;
+  # the alarm needs that share to RISE by blocked_on within about blocked_onset_s
+  min_texture: 0.03
+  collapse_ratio: 0.35
+  blocked_on: 0.2
+  blocked_off: 0.12
+  blocked_onset_s: 2.0
+  # blurred: median sharpness of the textured cells x baseline
+  blur_on: 0.55
+  blur_off: 0.7
+  # too dark / washed out: brightness of the textured cells x baseline, mean grey level,
+  # share of textured cells clipped to white
+  dark_on: 0.5
+  dark_off: 0.6
+  dark_level: 25
+  bright_on: 1.6
+  bright_off: 1.4
+  bright_level: 220
+  clipped_on: 0.1
+  clipped_off: 0.05
+  # frozen: consecutive frames differ by at most still_level grey levels on average
+  still_level: 0.02
+  frozen_seconds: 1.0
+  # scene cut: a change no brightness change explains (cut_residual), over most of the
+  # picture (under cut_unchanged of it unchanged), to a picture that still has texture
+  # (cut_texture of the cells: a sudden flat cover is blocked, not a cut), which under
+  # cut_follow of the tracked corners follow (a knocked camera is moved, not a cut)
+  cut_residual: 0.035
+  cut_unchanged: 0.35
+  cut_texture: 0.4
+  cut_follow: 0.3
+  # moved: displacement against the reference view, in pixels of the input frame
+  moved_on_px: 10
+  moved_off_px: 6
+  lost_change: 0.03            # an unregistrable view counts as moved if it differs this much
+  min_points: 12
+  settle_seconds: 5            # a new view steady this long becomes the reference
+  steady_px: 4
+
+overlay:
+  meters: true                 # the measures as small meters
+  cells: true                  # outline the cells gone flat while blocked
+  shift: true                  # where the reference view is now, while it is shifted

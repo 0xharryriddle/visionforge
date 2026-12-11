@@ -1,0 +1,37 @@
+# Video search - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# The default clip is the bus stop of queue-monitor (no new video in this project): people
+# boarding a shuttle bus, bags, a worker in a safety vest, a litter bin. Credit and licence:
+# ../queue-monitor/README.md#sample-video
+source: ../../assets/queue-monitor/sample.mp4
+output_dir: ../../outputs/video-search
+
+model:
+  backend: yoloe-seg            # open-vocabulary YOLOE (core/models/yoloe_seg.py)
+  weights: yoloe-26n-seg-pf.pt  # prompt-free YOLOE-26 nano (16 MB), downloaded on first run
+  # Empty = the checkpoint's whole built-in vocabulary (vocabulary.txt, 4,585 names) minus
+  # the names that describe people by gender, age, ethnicity, religion or appearance
+  # (logic.DENIED). A list here indexes only those names.
+  classes: []
+  confidence: 0.1               # stored in the index; searches use search.confidence
+  device: auto                  # GPU if one is usable, otherwise CPU
+
+index:
+  every_s: 0.25                 # model on one frame every 0.25 s (every 3rd frame at 12 fps)
+  link_iou: 0.3                 # box overlap that links an object to the previous sample
+  draw_confidence: 0.3          # boxes drawn on the indexing video
+  max_draw_area: 0.5            # bigger boxes are scene names ("community"): kept, not drawn
+  top_names: 15                 # rows of the on-screen summary
+
+search:
+  queries: [person, bus, trash can, dog]   # example queries; --query replaces them
+  confidence: 0.3               # hits below this are ignored
+  gap_s: 1.0                    # hits closer than this are one moment
+  min_hits: 2                   # a moment needs hits on 2 sampled frames
+  follow_tracks: null           # e.g. 0.2: follow a linked object across its other names
+  video: moments                # none | moments | full
+  pad_s: 0.5                    # video kept around each moment
+  columns: 4                    # contact sheet tiles per row
+  list_limit: 40                # names printed by --list

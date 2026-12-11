@@ -1,0 +1,43 @@
+# Privacy blur - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# Reuses the footfall-heatmap sample: a busy boulevard with people near and far.
+source: ../../assets/footfall-heatmap/sample.mp4
+output_dir: ../../outputs/privacy-blur
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.05             # low on purpose: a false alarm blurs a bit of background, a miss
+                               # shows a person. Everything above it is covered, tracked or not.
+  imgsz: 960                   # people are small in a wide shot; 640 misses many far ones
+  duplicate_iou: null          # no duplicate suppression after the model's NMS: it could drop
+                               # a person standing in front of a more confident one
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.3   # tracks give the temporal hold its identities
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 30
+
+privacy:
+  mode: blur                   # blur | pixelate | silhouette
+  region: body                 # body | head (top head_fraction of the person's mask)
+  shape: mask                  # mask | box (cover the whole detection box)
+  head_fraction: 0.3           # head band height, fraction of the person's visible height
+  margin: 0.05                 # mask dilation, fraction of the person's height ...
+  min_margin_px: 4             # ... and never less than this
+  hold_frames: 10              # keep covering a person this long after the last detection
+  hold_growth: 0.02            # held region grows by this fraction of the height per frame
+  follow_motion: true          # held region moves along the person's last motion
+  cover_untracked: true        # also cover detections the tracker has not confirmed
+  blur_strength: 0.06          # Gaussian sigma, fraction of the person's height
+  min_blur_sigma: 4
+  pixel_size: 0.1              # mosaic block, fraction of the person's height
+  min_pixel_px: 6
+  show_panel: true
+
+annotation:
+  palette: null                # silhouette colours (hex list); null = supervision's default

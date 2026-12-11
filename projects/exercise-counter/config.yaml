@@ -1,0 +1,77 @@
+# Exercise counter - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/exercise-counter/sample.mp4
+output_dir: ../../outputs/exercise-counter
+
+model:
+  backend: yolo-pose           # people + 17 COCO joints (core/models/yolo_pose.py)
+  weights: yolo26n-pose.pt     # smallest COCO pose checkpoint, downloaded on first run
+  confidence: 0.3
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 60        # keep a person's id (and count) through short dropouts
+
+exercise: squat                # which of the presets below to count (the sample shows squats)
+
+# One preset per exercise. The angle is measured at the MIDDLE joint (180 = straight).
+# A repetition is one full cycle away from the rest position and back: for rest: extended the
+# angle must drop below flexed_angle and come back above extended_angle (rest: flexed is the
+# mirror image). Angles in between change nothing (hysteresis), so noise and half repetitions
+# are not counted. Add your own preset with any three of: shoulder, elbow, wrist, hip, knee,
+# ankle.
+presets:
+  jumping-jack:
+    joints: [hip, shoulder, elbow]   # arm raised sideways: ~15 deg at the side, 120+ overhead
+    extended_angle: 110        # arms overhead
+    flexed_angle: 40           # arms down by the sides
+    min_rep_seconds: 0.4       # a brisk jack takes ~0.9 s
+    rest: flexed               # a jack starts and ends with the arms down
+    extended_label: up
+    flexed_label: down
+  squat:
+    joints: [hip, knee, ankle]
+    extended_angle: 155        # standing
+    flexed_angle: 110          # thighs well below the halfway point
+    min_rep_seconds: 0.6
+    extended_label: up
+    flexed_label: down
+  push-up:
+    joints: [shoulder, elbow, wrist]
+    extended_angle: 150        # arms locked out
+    flexed_angle: 100          # chest near the floor
+    min_rep_seconds: 0.5
+    extended_label: up
+    flexed_label: down
+  pull-up:
+    joints: [shoulder, elbow, wrist]
+    extended_angle: 145        # dead hang
+    flexed_angle: 90           # chin at the bar
+    min_rep_seconds: 0.6
+    extended_label: down       # hanging with straight arms is the "down" position
+    flexed_label: up
+  sit-up:
+    joints: [shoulder, hip, knee]
+    extended_angle: 120        # lying back
+    flexed_angle: 70           # sitting up
+    min_rep_seconds: 0.6
+    extended_label: down
+    flexed_label: up
+
+counting:
+  min_joint_confidence: 0.5    # skip a frame unless one limb has all three joints above this
+  smoothing_seconds: 0.1       # running median of the angle (3 frames at 30 fps)
+  max_gap_seconds: 1.0         # restart the smoothing after a longer dropout
+  min_track_seconds: 1.0       # ignore ids measured for less than this (unless they count a rep)
+
+panel: top-left                # corner of the repetition panel
+max_panel_rows: 6
+
+annotation:
+  color_by: track
+  show_masks: false            # the pose model has no masks
+  show_boxes: true
+  show_traces: false

@@ -1,0 +1,52 @@
+# Text reading - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/text-reading/sample.mp4
+output_dir: ../../outputs/text-reading
+
+model:                         # the text detector
+  backend: yolo-text           # informational: this project loads the models itself (text_model.py)
+  weights: yolo26n-text.pt     # smallest YOLO26 text detector (oriented boxes, one class), 5.7 MB
+  imgsz: 1280                  # never more than the frame (a 1280x720 frame runs at its own size)
+  confidence: 0.25             # detector confidence; the recognizer's has its own threshold below
+  iou: 0.7
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+recognizer:
+  weights: PP-OCRv6_medium_rec.onnx   # PaddleOCR text-line recognizer, 77 MB, downloaded on first run
+  device: auto                 # GPU only if a CUDA build of onnxruntime is installed; else CPU
+  batch: 8
+
+read_every: 3                  # run the models on every 3rd frame (10 times a second at 30 fps)
+min_text_height: 8             # word boxes under 8 px tall are not read
+min_text_confidence: 0.7       # readings the recognizer is less sure of are dropped
+
+link:                          # joining readings of the same text across frames
+  min_similarity: 0.6          # 1 - edit distance / length of the two strings
+  min_iou: 0.2                 # box overlap with the text's last box ...
+  max_shift: 2.0               # ... or centre at most 2 text heights away
+  max_gap_s: 4.0               # unseen for longer (hidden, out of view): the text is closed
+  follow_camera: true          # allow for a camera pan, estimated from all word boxes
+
+settle:                        # stop re-reading a text that is known (saves recognizer time)
+  enabled: true
+  min_reads: 4                 # after 4 readings ...
+  min_agreement: 0.75          # ... of which 75 % (by confidence) agree (or 12 readings),
+  max_reads: 12
+  min_iou: 0.6                 # a box at the same place counts as the same text, unread,
+  reread_after_s: 1.0          # but every text is read again at least once a second
+  skip_unreadable: true        # a box that could not be read is not read again there for 1 s
+
+min_readings: 3                # a text enters the log once read on 3 frames
+min_length: 1                  # ... and with at least this many letters or digits (1 keeps a check digit)
+drop_fragments: true           # "HAMB" seen inside "HAMBURG" is not a text of its own
+
+find: []                       # words to search for, e.g. [UETU, maersk]; or --find on the command line
+find_similarity: 0.8           # 1 = exact match (ignoring case, accents, spaces, punctuation)
+
+ignore_regions: []             # polygons (fractions of the frame) not read and blurred in the video
+
+overlay:
+  show_pending: true           # draw words not yet confirmed, in grey
+  log_rows: 8                  # rows of the on-screen text log

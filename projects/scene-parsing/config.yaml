@@ -1,0 +1,45 @@
+# Scene parsing - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/scene-parsing/sample.mp4
+output_dir: ../../outputs/scene-parsing
+
+model:
+  backend: yolo-semantic       # informational: this project loads the model itself (semantic_model.py)
+  weights: yolo26n-sem.pt      # smallest Cityscapes semantic checkpoint (19 classes), downloaded on first run
+  imgsz: 1024                  # the checkpoint was trained at 1024; 640 is ~1.5x faster on CPU, coarser
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+# Parts of the frame left out of every share: here the dashboard of the car the camera sits in
+# and the toll sticker on the windscreen (together 23.9 % of the frame). Fractions of the
+# frame (0-1); "ignore_regions: []" analyses everything.
+ignore_regions:
+  - name: dashboard
+    points: [[0.0, 1.0], [0.0, 0.80], [0.5, 0.805], [0.9, 0.80], [0.97, 0.785], [1.0, 0.77],
+             [1.0, 1.0]]
+    units: relative
+  - name: windscreen sticker
+    points: [[0.38, 0.0], [0.64, 0.0], [0.635, 0.15], [0.395, 0.158]]
+    units: relative
+
+# Named groups of classes. Each group's share is the sum of its classes' shares; "green" is the
+# green view index of urban planning. Colours are the lines of the chart. Class names are the
+# model's (Cityscapes): road, sidewalk, building, wall, fence, pole, traffic light,
+# traffic sign, vegetation, terrain, sky, person, rider, car, truck, bus, train, motorcycle,
+# bicycle.
+groups:
+  green:    {classes: [vegetation, terrain], color: "#3c9a1e"}
+  sky:      {classes: [sky], color: "#3d8fd6"}
+  road:     {classes: [road], color: "#80409a"}
+  built:    {classes: [building, wall, fence], color: "#7a7a7a"}
+  people:   {classes: [person, rider], color: "#dc143c"}
+  vehicles: {classes: [car, truck, bus, train, motorcycle, bicycle], color: "#e08a00"}
+
+bin_seconds: 2                 # length of one row of the timeline CSV
+smoothing_seconds: 0           # moving average before min / max / chart; 0 = raw per-frame values
+
+overlay:
+  opacity: 0.5                 # 0 = video only, 1 = class colours only
+  show_legend: true            # colour key along the bottom of the frame
+  colors: {}                   # per-class overrides, e.g. {car: "#ff8800"}; default Cityscapes colours

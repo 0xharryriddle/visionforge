@@ -1,0 +1,61 @@
+# Parking occupancy - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/parking-occupancy/sample.mp4
+output_dir: ../../outputs/parking-occupancy
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.1              # low on purpose: parked cars in the middle row are small and the
+                               # nano model scores some of them 0.2-0.3; the anchor rule below
+                               # keeps stray detections out of the bays
+  classes: [car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+# How a slot's per-frame coverage becomes a stable free/occupied state (logic.py).
+occupancy:
+  occupied_coverage: 0.2       # a free slot needs >= 20% of its outline under a vehicle mask
+  free_coverage: 0.1           # an occupied one is released below 10% (hysteresis)
+  occupy_seconds: 2.0          # net seconds of "occupied" evidence before free -> occupied
+                               # (longer than a car takes to drive across a bay)
+  release_seconds: 1.0         # net seconds of "free" evidence before occupied -> free
+                               # (longer than a typical run of missed detections)
+  anchor: bottom_center        # a vehicle can only occupy the slot containing this box point
+  anchor_tolerance: 0.02       # ... or within 2% of the frame height of its outline
+  exclusive: true              # a vehicle counts only for the slot it covers most
+  timeline_seconds: 1.0        # sampling interval of the free-count time series
+
+# Drawing: only show_masks and mask_opacity are used - vehicles are drawn as faint blue masks
+# (no tracking, so no ids or labels); slots are green (free) or red (occupied).
+annotation:
+  show_masks: true
+  mask_opacity: 0.35
+
+# Parking slots of the sample camera, one polygon per bay: the bay's painted outline on the
+# ground (4 corners; a bay cut by the frame edge gets a 5th). Coordinates are fractions of the
+# frame (0-1). Names are drawn on the video and used in the outputs; they must be unique.
+# Check or redraw them with:  python projects/parking-occupancy/preview_slots.py --grid
+# Row A is the front row; row B is the near half of the middle double row. Bays hidden behind
+# other cars (the far half of the double row, the rows further back) are left out on purpose.
+slots:
+  - {name: A1, points: [[0.137, 0.737], [0.248, 0.737], [0.159, 0.903], [0.021, 0.898]]}
+  - {name: A2, points: [[0.248, 0.737], [0.359, 0.737], [0.298, 0.907], [0.159, 0.903]]}
+  - {name: A3, points: [[0.359, 0.737], [0.472, 0.737], [0.441, 0.911], [0.298, 0.907]]}
+  - {name: A4, points: [[0.472, 0.737], [0.588, 0.737], [0.588, 0.915], [0.441, 0.911]]}
+  - {name: A5, points: [[0.588, 0.737], [0.704, 0.737], [0.731, 0.919], [0.588, 0.915]]}
+  - {name: A6, points: [[0.704, 0.737], [0.819, 0.737], [0.872, 0.924], [0.731, 0.919]]}
+  - {name: A7, points: [[0.819, 0.737], [0.935, 0.737], [1.000, 0.905], [1.000, 0.928], [0.872, 0.924]]}
+  - {name: B1, points: [[0.066, 0.517], [0.137, 0.517], [0.082, 0.570], [0.009, 0.566]]}
+  - {name: B2, points: [[0.137, 0.517], [0.210, 0.517], [0.158, 0.573], [0.082, 0.570]]}
+  - {name: B3, points: [[0.210, 0.517], [0.283, 0.517], [0.240, 0.580], [0.158, 0.573]]}
+  - {name: B4, points: [[0.283, 0.517], [0.358, 0.517], [0.324, 0.580], [0.240, 0.580]]}
+  - {name: B5, points: [[0.358, 0.517], [0.435, 0.517], [0.410, 0.584], [0.324, 0.580]]}
+  - {name: B6, points: [[0.435, 0.517], [0.514, 0.517], [0.501, 0.591], [0.410, 0.584]]}
+  - {name: B7, points: [[0.514, 0.517], [0.591, 0.517], [0.592, 0.591], [0.501, 0.591]]}
+  - {name: B8, points: [[0.591, 0.517], [0.667, 0.517], [0.680, 0.594], [0.592, 0.591]]}
+  - {name: B9, points: [[0.667, 0.517], [0.743, 0.517], [0.772, 0.598], [0.680, 0.594]]}
+  - {name: B10, points: [[0.743, 0.517], [0.816, 0.517], [0.856, 0.598], [0.772, 0.598]]}
+  - {name: B11, points: [[0.816, 0.517], [0.890, 0.517], [0.942, 0.598], [0.856, 0.598]]}
+  - {name: B12, points: [[0.890, 0.517], [0.963, 0.517], [1.000, 0.563], [1.000, 0.598], [0.942, 0.598]]}

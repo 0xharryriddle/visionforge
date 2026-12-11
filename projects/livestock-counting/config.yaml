@@ -1,0 +1,40 @@
+# Livestock counting - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/livestock-counting/sample.mp4
+output_dir: ../../outputs/livestock-counting
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  imgsz: 640
+  classes: [cow]               # COCO classes to count; the sample is all cattle. Farm options: cow, sheep, horse
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+  minimum_iou_threshold: 0.3   # stricter re-association: no id "jumping" to another animal
+
+counting:
+  smoothing_seconds: 0.5       # rolling median of the live count, removes one-frame flicker
+  min_track_seconds: 1.0       # shorter-lived track ids are not counted as unique animals
+
+# Optional counting line, for animals walking through a gate or along a path past the camera.
+# Delete this section (or run with --no-line) for footage of a static herd.
+# Coordinates are fractions of the frame (0-1). Direction: stand at "start" and look towards
+# "end" - animals moving to your LEFT are "in", to your RIGHT "out" (arrow on the line = "in").
+line:
+  start: [0.68, 0.95]          # bottom end first, so the herd walking right-to-left is "in"
+  end: [0.68, 0.30]
+  units: relative
+  anchor: center               # box point that must cross
+  min_frames: 2
+
+annotation:
+  color_by: track
+  show_masks: true
+  show_boxes: false
+  show_traces: false

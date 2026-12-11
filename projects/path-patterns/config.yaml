@@ -1,0 +1,66 @@
+# Path patterns - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# The T-junction clip of turning-counts (reused, not duplicated). Its README's
+# origin-destination table is the answer key this project was checked against; the gates of
+# turning-counts are NOT used here - the routes are learned from the trajectories alone.
+source: ../../assets/turning-counts/sample.mp4
+output_dir: ../../outputs/path-patterns
+
+# Detector and tracker exactly as projects/turning-counts/config.yaml runs them on this clip.
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  imgsz: 960                   # as turning-counts: cars on the far arm are small
+  classes: [bicycle, car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 60        # as turning-counts: cars hide behind each other on the main road
+
+# Where an object stands: mask_bottom = lowest row of its mask, at the mean column of the
+# mask's bottom band (vehicles; copied from traffic-state, which found the box's bottom-centre
+# pulled sideways by a vehicle's visible flank); bottom_center = middle of the box's bottom
+# edge (people).
+ground_point: mask_bottom
+reference_band: 0.06
+
+# How tracks become routes. Distances are fractions of the frame diagonal (1469 px at 720p).
+routes:
+  points: 24                   # every path is resampled to this many positions along its length
+  threshold: 0.035             # tracks further apart than this (both ways) are not one route;
+                               # chosen on this clip (at 0.04 the side-road vehicles merge)
+  direction_weight: 0.2        # penalty for moving the opposite way (A to B is not B to A)
+  quantile: 0.9                # distance of a path from another = 90th percentile of its points'
+  min_objects: 2               # objects a group needs to be a route
+  min_spread: 0.01             # floor of a route's spread
+  unusual: 3.0                 # off-route beyond this many spreads from every route
+  min_length: 0.05             # tracks that never got this far around are not used
+  min_assign_length: 0.03      # a live path is matched to the routes from this length on
+  smooth_seconds: 0.2          # moving average applied to each track first
+
+# Standing still where a route's traffic normally flows.
+stops:
+  seconds: 4.0                 # a stop lasts at least this long
+  speed: 0.01                  # slower than this (fraction of the diagonal per second) = still
+  normal_fraction: 0.25        # unusual where fewer than this share of the route's objects stop
+  stretches: 10                # each route is cut into this many stretches to count stops
+
+# Re-joining tracks the tracker broke (a minimal form of turning-counts' linking rule).
+linking:
+  seconds: 1.5                 # as turning-counts' link_seconds; 0 = off
+  distance: 0.25               # fraction of the frame width between the two ends
+
+trace_seconds: 1.5             # trail behind each object
+panel: bottom-left             # corner of the routes panel (top-left hides vehicles leaving left)
+# One colour per route (A, B, ...); grey = route not known yet, red = unusual.
+route_palette: ["#2e86de", "#20bf6b", "#fa8231", "#8854d0", "#0fb9b1", "#f7b731", "#f368e0", "#a5673f"]
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_traces: false           # the pipeline draws its own trails, which survive a linked id
+  smart_labels: true

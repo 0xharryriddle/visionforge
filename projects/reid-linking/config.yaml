@@ -1,0 +1,109 @@
+# Re-identification linking - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+#
+# Each entry of `clips` is another project's sample video with that project's detector,
+# tracker and (for zone-dwell-time) zones and dwell rule, COPIED here (this project imports
+# nothing from another project folder). `clip` picks the entry to run; its keys are merged
+# under the top-level ones, so `--set model.imgsz=640` still overrides it.
+
+clip: zone-dwell-time           # the default run; also footfall-heatmap, team-tracking
+output_dir: ../../outputs/reid-linking
+
+reid:
+  weights: yolo26n-reid.onnx    # Ultralytics' nano ReID encoder, downloaded on first run into weights/
+  device: auto                  # GPU only with a CUDA build of onnxruntime; the plain package is CPU
+  imgsz: 224                    # file metadata says 448; 224 is Ultralytics' tracker default and
+                                # measured as good or better on the labelled pairs (README), 3x faster
+  crop: mask                    # paint pixels outside the person's mask grey (box: the plain box)
+  fill: 114
+  batch: 16
+
+selection:                      # which crops describe a track at a break
+  window_seconds: 1.5           # the last 1.5 s of an ended track, the first 1.5 s of a new one
+  frames: 3                     # 3 crops per side, pooled
+  max_covered: 0.15             # good crop: at most 15 % of the box under other people's boxes
+  min_confidence: 0.4           # ... detector confidence at least 0.4
+  border_margin: 4              # ... not touching the frame border (pixels)
+  min_height: 0
+
+link:
+  linker: appearance            # what the video shows: none, motion or appearance
+  threshold: 0.60               # cosine similarity needed (chosen on footfall-heatmap, checked on zone-dwell-time)
+  max_gap_seconds: 2.5          # appearance: break of at most 2.5 s ...
+  max_distance: 0.2             # ... starting within 0.2 frame widths of where the old track would be
+  motion_gap_seconds: 1.5       # motion only: turning-counts' link_seconds
+  motion_distance: 0.1          # motion only: turning-counts' link_distance
+  min_track_frames: 3           # shorter tracks (flicker) take no part
+
+flash_seconds: 1.5              # how long a new link is shown (line, flashing ring, tag)
+contact_sheet: true             # write <clip>_links.jpg (crops on both sides of every link)
+panel: top-left
+
+annotation:
+  color_by: track               # one colour per person; linked ids share it (pipeline passes color_index)
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  mask_opacity: 0.4
+
+clips:
+  # ---------------------------------------------------------------------------------------
+  zone-dwell-time:
+    # From projects/zone-dwell-time/config.yaml: model, tracker, zones and dwell rule.
+    from_project: zone-dwell-time
+    source: ../../assets/zone-dwell-time/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.25
+      imgsz: 960
+      classes: [person]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.4
+      lost_track_buffer: 30
+    zones:
+      - name: entrance
+        points: [[0.03, 0.49], [0.42, 0.49], [0.38, 0.66], [0.0, 0.66]]
+      - name: trolley bay
+        points: [[0.42, 0.49], [0.99, 0.49], [0.99, 0.64], [0.38, 0.66]]
+    dwell:
+      anchor: bottom_center
+      grace_seconds: 1.0
+      min_dwell_seconds: 1.0
+
+  # ---------------------------------------------------------------------------------------
+  footfall-heatmap:
+    # From projects/footfall-heatmap/config.yaml: model and tracker. No zones: dwell = time
+    # in view per person, with zone-dwell-time's rule.
+    from_project: footfall-heatmap
+    source: ../../assets/footfall-heatmap/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.2
+      imgsz: 960
+      classes: [person]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.3
+      high_conf_det_threshold: 0.4
+      lost_track_buffer: 30
+
+  # ---------------------------------------------------------------------------------------
+  team-tracking:
+    # From projects/team-tracking/config.yaml: model and tracker. The hard case: players of
+    # one team wear the same kit. No zones: dwell = time in view per person.
+    from_project: team-tracking
+    source: ../../assets/team-tracking/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.25
+      imgsz: 960
+      classes: [person]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.4
+      lost_track_buffer: 30

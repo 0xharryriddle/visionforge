@@ -1,0 +1,53 @@
+# Turning counts - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/turning-counts/sample.mp4
+output_dir: ../../outputs/turning-counts
+
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  imgsz: 960                   # not 640: cars on the far arm are small, and at 640 they are lost more often
+  classes: [bicycle, car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 60        # cars hide behind each other in the two lanes of the main road
+
+# One gate per arm of the junction, drawn across the arm where vehicles come in and go out.
+# A vehicle's first gate is its origin, its last gate its destination. Points are fractions of
+# the frame (0-1, x to the right, y down); add "units: pixel" to a gate to give pixels.
+# Polygons, not lines: vehicles appear and disappear at the frame edges and in the distance,
+# so a track often starts or ends already inside the arm and would never "cross" a line.
+# Gates belong to one camera view - redraw them for another video.
+gates:
+  - name: left                 # main road (L 415), signposted to Koengernheim / Harxheim
+    points: [[0.0, 0.36], [0.14, 0.36], [0.14, 0.75], [0.0, 0.75]]
+  - name: far                  # main road, the arm going away from the camera
+    points: [[0.66, 0.33], [0.83, 0.29], [0.85, 0.37], [0.68, 0.41]]
+  - name: side                 # Steigstrasse, the side road on the right
+    points: [[0.88, 0.47], [1.0, 0.47], [1.0, 0.76], [0.90, 0.76]]
+
+turning:
+  anchor: bottom_center        # where the vehicle touches the road
+  min_frames: 3                # frames in a gate before a visit counts
+  merge_seconds: 1.0           # a gate re-entered within this long is the same visit (wobble)
+  uturn_distance: 0.08         # fraction of the frame width a U-turn must get away from the gate
+  link_seconds: 1.5            # continue a vehicle lost inside the junction with a new track id ...
+  link_distance: 0.1           # ... appearing within this fraction of the frame width of it
+  min_track_seconds: 0.3       # shorter tracks are detector noise
+  end_seconds: 0.5             # seen this close to the end of the video = still in progress
+
+trace_seconds: 1.5             # trail behind each vehicle
+panel: top-left                # corner of the origin-destination panel
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_traces: false           # the pipeline draws its own trails, which survive a linked id
+  smart_labels: true
+  # Colours: origin not known yet, then one per gate in the order above.
+  palette: ["#9e9e9e", "#2e86de", "#20bf6b", "#eb3b5a", "#f7b731", "#8854d0"]

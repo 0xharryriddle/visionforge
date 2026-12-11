@@ -1,0 +1,179 @@
+# Model comparison - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+#
+# One decode per frame, every checkpoint run on it, and each model gets its own tracker and
+# counter built from the same settings. Each entry of `clips` is another project's sample
+# video with that project's detector settings, tracker, line (or gates) and count by eye,
+# COPIED here (this project imports nothing from another project folder); the entries and
+# their counts by eye were first collected in projects/tracker-comparison/config.yaml and
+# re-checked against each source README. `clip` picks the entry to run; its keys are merged
+# under the top-level ones, so `--set model.imgsz=640` still overrides it.
+
+clip: footfall-heatmap          # the default run; `run.py --clip all` runs every entry
+output_dir: ../../outputs/model-comparison
+
+models: [n, s]                  # sizes of the clip's model family, compared left to right; the
+                                # first is the reference (n s m l x, or checkpoint file names)
+tile_scale: 0.5                 # one tile of the grid = half the input frame (640x360)
+warmup: 3                       # calls of every model on a blank frame before the clock starts
+
+measures:
+  border_margin: 0.03           # tracks starting / ending this close to the border came / went
+  break_gap_seconds: 1.0        # a new id within 1 s ...
+  break_distance: 1.0           # ... and one box diagonal of where a lost track would be
+  short_track_seconds: 0.5
+  event_tolerance_seconds: 1.0  # two models' events this close in time are the same event
+
+clips:
+  # ---------------------------------------------------------------------------------------
+  vehicle-counting:
+    # From projects/vehicle-counting/config.yaml (imgsz: the core default, 640).
+    from_project: vehicle-counting
+    source: ../../assets/vehicle-counting/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.3
+      imgsz: 640
+      classes: [bicycle, car, motorcycle, bus, truck]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.5
+      lost_track_buffer: 30
+    count:
+      line: {start: [0.75, 0.80], end: [0.10, 0.80], anchor: center, min_frames: 1}
+    truth:
+      count: [21, 21]
+      directions: {in: [13, 13], out: [8, 8]}
+      source: >-
+        projects/vehicle-counting/README.md, "Measured on the sample video": 13 in / 8 out,
+        "all 21 counted crossings were inspected one by one"
+    measures:
+      entry_zones:              # vehicles are first detected on the far part of the road
+        - {name: far road, points: [[0.0, 0.0], [1.0, 0.0], [1.0, 0.76], [0.0, 0.76]]}
+
+  # ---------------------------------------------------------------------------------------
+  footfall-heatmap:
+    # From projects/footfall-heatmap/config.yaml: model, tracker and line.
+    from_project: footfall-heatmap
+    source: ../../assets/footfall-heatmap/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.2
+      imgsz: 960
+      classes: [person]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.3
+      high_conf_det_threshold: 0.4
+      lost_track_buffer: 30
+    count:
+      line: {start: [0.35, 0.95], end: [0.35, 0.55], anchor: bottom_center, min_frames: 1}
+    truth:
+      count: [17, 20]
+      directions: {in: [9, 11], out: [8, 9]}
+      source: >-
+        projects/footfall-heatmap/README.md, "Measured on the sample video": "By eye the clip
+        has roughly 9-11 "in" and 8-9 "out" crossings"
+
+  # ---------------------------------------------------------------------------------------
+  livestock-counting:
+    # From projects/livestock-counting/config.yaml (its optional line; the headline count).
+    from_project: livestock-counting
+    source: ../../assets/livestock-counting/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.3
+      imgsz: 640
+      classes: [cow]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.4
+      lost_track_buffer: 30
+      minimum_iou_threshold: 0.3
+    count:
+      line: {start: [0.68, 0.95], end: [0.68, 0.30], anchor: center, min_frames: 2}
+    truth:
+      count: [8, 8]
+      directions: {in: [8, 8], out: [0, 0]}
+      source: >-
+        projects/livestock-counting/README.md, "Checked by eye": "Line crossings: 8 of 8"
+        (all eight walk right to left, "in")
+
+  # ---------------------------------------------------------------------------------------
+  conveyor-counting:
+    # From projects/conveyor-counting/config.yaml (with its max_box_area filter).
+    from_project: conveyor-counting
+    source: ../../assets/conveyor-counting/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.25
+      imgsz: 960
+      classes: [suitcase]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.4
+      lost_track_buffer: 30
+    max_box_area: 0.25
+    count:
+      line: {start: [0.36, 0.50], end: [0.74, 0.50], anchor: center, min_frames: 1}
+    truth:
+      count: [6, 6]
+      directions: {in: [0, 0], out: [6, 6]}
+      source: >-
+        projects/conveyor-counting/README.md, "Accuracy": "six cases come down the feed belt
+        across the line, at about 3.0, 5.1, 8.1, 16.1, 29.3 and 35.3 s" (down the belt is
+        "out" for this line)
+
+  # ---------------------------------------------------------------------------------------
+  turning-counts:
+    # From projects/turning-counts/config.yaml: model, tracker, the three gates and the
+    # `turning` rules, id linking included (that project's default result).
+    from_project: turning-counts
+    source: ../../assets/turning-counts/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.3
+      imgsz: 960
+      classes: [bicycle, car, motorcycle, bus, truck]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.5
+      lost_track_buffer: 60
+    count:
+      gates:
+        - {name: left, points: [[0.0, 0.36], [0.14, 0.36], [0.14, 0.75], [0.0, 0.75]]}
+        - {name: far, points: [[0.66, 0.33], [0.83, 0.29], [0.85, 0.37], [0.68, 0.41]]}
+        - {name: side, points: [[0.88, 0.47], [1.0, 0.47], [1.0, 0.76], [0.90, 0.76]]}
+      turning:
+        anchor: bottom_center
+        min_frames: 3
+        merge_seconds: 1.0
+        uturn_distance: 0.08
+        link_seconds: 1.5
+        link_distance: 0.1
+        min_track_seconds: 0.3
+        end_seconds: 0.5
+    truth:
+      count: [15, 15]
+      directions:
+        far->left: [10, 10]
+        far->side: [2, 2]
+        left->far: [1, 1]
+        left->side: [1, 1]
+        side->far: [1, 1]
+      source: >-
+        projects/turning-counts/README.md, "Measured on the sample video": "There are 15
+        complete movements (far -> left 10, far -> side 2, left -> far 1, left -> side 1,
+        side -> far 1)"
+    measures:
+      entry_zones:              # the far arm of the main road and the far side road
+        - {name: far road, points: [[0.45, 0.0], [1.0, 0.0], [1.0, 0.42], [0.45, 0.42]]}
+
+annotation:
+  color_by: track

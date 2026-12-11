@@ -1,0 +1,123 @@
+# Stress test - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+#
+# The same clip is degraded in controlled steps and the SAME counter is re-run on every
+# version: each entry of `clips` is another project's sample video with that project's
+# detector, tracker, line and count by eye, COPIED here (this project imports nothing from
+# another project folder; the four entries follow projects/tracker-comparison/config.yaml,
+# re-checked against each source project's config.yaml and README). `clip` picks the entry to
+# run; its keys are merged under the top-level ones, so `--set model.imgsz=640` still
+# overrides it.
+
+clip: vehicle-counting          # the default run; `run.py --clip all` runs every entry
+degradation: blur               # blur, lowlight, noise, resolution, jpeg, framerate
+levels:                         # per degradation, mild to severe; one that is not listed runs
+  blur: [2, 4, 6, 8]            # its default levels (README.md). Four levels + the clean run
+                                # = five model passes per frame: what fits in ~2 min on a CPU.
+                                # `run.py --all` ignores this and runs every default level.
+seeds: [0]                      # noise and low light: one run per seed (--seeds 0 1 2)
+output_dir: ../../outputs/stress-test
+
+sensor:                         # the sensor the low-light model assumes (not a measured one)
+  electrons_at_white: 6000      # electrons for linear white at the clip's own exposure
+  read_noise: 3                 # electrons RMS per exposure
+
+event_tolerance_seconds: 1.0    # a crossing this close in time to a clean one is the same event
+short_track_seconds: 0.5        # ids that live less than this are reported as short
+tile_scale: 0.5                 # one tile of the grid = half the input frame (640x360)
+columns: 3
+
+clips:
+  # ---------------------------------------------------------------------------------------
+  vehicle-counting:
+    # From projects/vehicle-counting/config.yaml (input size: the ModelConfig default, 640).
+    from_project: vehicle-counting
+    source: ../../assets/vehicle-counting/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.3
+      imgsz: 640
+      classes: [bicycle, car, motorcycle, bus, truck]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.5
+      lost_track_buffer: 30
+    line: {start: [0.75, 0.80], end: [0.10, 0.80], anchor: center, min_frames: 1}
+    truth:
+      count: [21, 21]
+      directions: {in: [13, 13], out: [8, 8]}
+      source: >-
+        projects/vehicle-counting/README.md: 13 in / 8 out, and "all 21 counted crossings were
+        inspected one by one"
+
+  # ---------------------------------------------------------------------------------------
+  footfall-heatmap:
+    # From projects/footfall-heatmap/config.yaml: model, tracker and line.
+    from_project: footfall-heatmap
+    source: ../../assets/footfall-heatmap/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.2
+      imgsz: 960
+      classes: [person]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.3
+      high_conf_det_threshold: 0.4
+      lost_track_buffer: 30
+    line: {start: [0.35, 0.95], end: [0.35, 0.55], anchor: bottom_center, min_frames: 1}
+    truth:
+      count: [17, 20]
+      directions: {in: [9, 11], out: [8, 9]}
+      source: >-
+        projects/footfall-heatmap/README.md, "Measured on the sample video": "By eye the clip
+        has roughly 9-11 "in" and 8-9 "out" crossings" (its default run counts 10 in / 6 out)
+
+  # ---------------------------------------------------------------------------------------
+  livestock-counting:
+    # From projects/livestock-counting/config.yaml.
+    from_project: livestock-counting
+    source: ../../assets/livestock-counting/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.3
+      imgsz: 640
+      classes: [cow]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.4
+      lost_track_buffer: 30
+      minimum_iou_threshold: 0.3
+    line: {start: [0.68, 0.95], end: [0.68, 0.30], anchor: center, min_frames: 2}
+    truth:
+      count: [8, 8]
+      directions: {in: [8, 8], out: [0, 0]}
+      source: >-
+        projects/livestock-counting/README.md, "Checked by eye": "Line crossings: 8 of 8"
+
+  # ---------------------------------------------------------------------------------------
+  conveyor-counting:
+    # From projects/conveyor-counting/config.yaml (with its max_box_area filter).
+    from_project: conveyor-counting
+    source: ../../assets/conveyor-counting/sample.mp4
+    model:
+      backend: yolo-seg
+      weights: yolo26n-seg.pt
+      confidence: 0.25
+      imgsz: 960
+      classes: [suitcase]
+      device: auto
+    tracker:
+      track_activation_threshold: 0.4
+      lost_track_buffer: 30
+    max_box_area: 0.25
+    line: {start: [0.36, 0.50], end: [0.74, 0.50], anchor: center, min_frames: 1}
+    truth:
+      count: [6, 6]
+      source: >-
+        projects/conveyor-counting/README.md, "Accuracy": "six cases come down the feed belt
+        across the line, at about 3.0, 5.1, 8.1, 16.1, 29.3 and 35.3 s"

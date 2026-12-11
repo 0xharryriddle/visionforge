@@ -1,0 +1,52 @@
+# Conveyor counting - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/conveyor-counting/sample.mp4
+output_dir: ../../outputs/conveyor-counting
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  imgsz: 960                   # 640 takes about a third less time but loses one case of the sample
+                               # while it slides over the line (see README.md)
+  confidence: 0.25             # a case sliding down the belt drops to ~0.3 near the line
+  classes: [suitcase]          # the items: any COCO class (bottle, cup, bowl, apple, book ...)
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# The counting line, drawn across the belt. Coordinates are fractions of the frame (0-1), so
+# the same line works at any resolution; set "units: pixel" to give pixels instead. Every
+# tracked item is counted once, the first time its anchor point crosses the line, whichever
+# way it moves (the JSON splits the count by direction).
+# On the sample the line crosses the feed belt only (cases slide down it towards the camera);
+# it starts right of the main carousel so bags already going round are not counted.
+line:
+  start: [0.36, 0.50]
+  end: [0.74, 0.50]
+  units: relative
+  anchor: center               # box point that must cross the line
+  min_frames: 1
+
+throughput:
+  window_seconds: 10           # rolling window of the live "items per minute" rate (short for
+                               # a 40 s sample; 60 is more usual on a real line)
+  stop_after_seconds: 6        # no item for longer than this = line stopped / starved
+  bin_seconds: 5               # one row of the CSV per 5 seconds
+
+max_box_area: 0.25             # ignore "items" bigger than 25% of the frame: the model sometimes
+                               # segments the whole feed belt as one suitcase (40-85% of the
+                               # frame); a case close to the camera covers up to ~0.3, so lower
+                               # values start dropping real items
+write_crossings: true          # also write <stem>_crossings.csv, one row per counted item
+
+annotation:
+  color_by: track
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  # Items are coloured by state: first colour = still to cross the line, second = counted.
+  palette: ["#ffb020", "#30c060"]

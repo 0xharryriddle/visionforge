@@ -1,0 +1,35 @@
+# Vehicle counting - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/vehicle-counting/sample.mp4
+output_dir: ../../outputs/vehicle-counting
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  classes: [bicycle, car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 30
+
+# The counting line. Coordinates are fractions of the frame (0-1), so the same line works at
+# any resolution; set "units: pixel" to give pixels instead.
+# Direction: stand at "start" and look towards "end" - traffic moving to your LEFT is "in",
+# traffic moving to your RIGHT is "out". Swap start and end to flip it. The output video
+# draws an arrow on the line pointing in the "in" direction.
+line:
+  start: [0.75, 0.80]          # right end first, so traffic driving towards the camera is "in"
+  end: [0.10, 0.80]
+  units: relative
+  anchor: center               # box point that must cross the line
+  min_frames: 1
+
+annotation:
+  color_by: track
+  show_masks: true
+  show_boxes: false
+  show_traces: false

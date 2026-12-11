@@ -1,0 +1,43 @@
+# Team tracking - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/team-tracking/sample.mp4
+output_dir: ../../outputs/team-tracking
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.25
+  imgsz: 960
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# Kit colours are learned, never configured: k-means with two clusters on the shirt colours
+# of the first seconds, then fixed. See README.md for what each key does.
+teams:
+  fit_seconds: 3.0             # learn the two kits on the first 3 s
+  band: [0.15, 0.5]            # shirt = this vertical band of the box (from the top), inside the mask
+  drop_green: true             # ignore grass pixels; set false if a team wears green
+  lightness_weight: 0.5        # < 1: sun and shade on the same kit stay close
+  min_pixels: 20               # fewer shirt pixels on a frame -> no vote for that frame
+  outlier_factor: 3.5          # farther than 3.5x a kit's spread from both kits -> "other"
+  min_radius: 5.0              # floor of a kit's spread (Lab units)
+  min_share: 0.2               # a colour cluster with fewer samples is not a team (a referee)
+  switch_seconds: 1.0          # 1 s of votes for another team = an id switch: the track restarts
+  min_track_seconds: 1.0       # shorter tracks are not counted as players
+
+positions:
+  anchor: bottom_center        # the feet
+  sigma: 0.025                 # footprint spread, as a fraction of the frame height
+
+panel: top-left
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_traces: false

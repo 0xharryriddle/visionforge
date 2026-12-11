@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visionforge"
+version = "0.1.0"
+description = "Small, self-contained computer-vision demos (traffic, retail, farm, wildlife, industry, logistics, sport, privacy, city, aerial survey, safety, camera operations, video search, model engineering) built on one shared core."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = [
+    "ultralytics>=8.4",
+    "supervision>=0.31",
+    "trackers>=2.7",
+    "gradio>=6.0",
+    "imageio-ffmpeg>=0.6",
+    "onnxruntime>=1.26",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "numpy",
+    "pandas",
+    "opencv-python",
+    "scipy>=1.10",  # already required by supervision; reid-linking imports it directly
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+include = ["core*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Gradio's documented idiom is `def fn(..., progress=gr.Progress())`.
+extend-immutable-calls = ["gradio.Progress"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["core"]

@@ -1,0 +1,51 @@
+# Count by example - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/count-by-example/sample.mp4
+output_dir: ../../outputs/count-by-example
+
+model:
+  backend: yoloe-visual        # this project's backend (backend.py), registered with core.models
+  weights: yoloe-26n-seg.pt    # YOLOE-26 nano segmentation (12 MB), prompted with example boxes
+  imgsz: 1024
+  confidence: 0.1
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+# What to count, shown by example: boxes around one or more objects on a reference frame.
+# Several boxes describe ONE kind of object (they are merged into one prompt). On the sample:
+# a bar standing upright on the curve and a bar lying across the straight belt.
+examples:
+  label: bar                   # only a name for the video and the outputs; the model never sees it
+  reference_frame: 0           # the frame the boxes were drawn on (or reference_image: some.jpg)
+  units: relative              # fractions of the reference image; "pixel" for pixels
+  boxes:
+    - [0.3143, 0.8206, 0.3393, 0.8762]
+    - [0.5004, 0.7052, 0.5387, 0.7552]
+  max_size_ratio: null         # e.g. 3: drop detections 3x larger or smaller than the examples
+
+tracker:
+  track_activation_threshold: 0.3
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 30
+  minimum_consecutive_frames: 3
+
+# The bars come in on the left belt, round the curve and run up the straight belt under the
+# platform (right). The line crosses the curve, where nothing hides them; moving right is "in".
+# The camera drifts about 100 px sideways over the clip; the line stays across the belt.
+line:
+  start: [0.3127, 0.72]
+  end: [0.3127, 0.93]
+  units: relative
+  anchor: center
+  min_frames: 1
+
+counting:
+  min_track_frames: 10         # a third of a second before a track counts as a distinct object
+
+annotation:
+  color_by: track
+  show_masks: true
+  show_boxes: false
+  # With a line, objects are coloured by state: first colour = not yet counted, second = counted.
+  palette: ["#ffb020", "#30c060"]

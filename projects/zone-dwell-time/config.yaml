@@ -1,0 +1,41 @@
+# Zone dwell time - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/zone-dwell-time/sample.mp4
+output_dir: ../../outputs/zone-dwell-time
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.25
+  imgsz: 960                   # not 640: people at the gates are small and partly hidden
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4   # lets partly hidden people (behind trolleys, gates) start a track
+  lost_track_buffer: 30
+
+# Zones are drawn on the FLOOR: a person is in a zone when the bottom-centre of their box (their
+# feet) is inside it. Points are fractions of the frame (0-1, x to the right, y down), so the
+# zones survive a change of resolution; add "units: pixel" to a zone to give pixels instead.
+# Zones belong to one camera view - redraw them for another video.
+zones:
+  - name: entrance
+    points: [[0.03, 0.49], [0.42, 0.49], [0.38, 0.66], [0.0, 0.66]]
+  - name: trolley bay
+    points: [[0.42, 0.49], [0.99, 0.49], [0.99, 0.64], [0.38, 0.66]]
+
+dwell:
+  anchor: bottom_center        # the feet; see the README for why
+  grace_seconds: 1.0           # a dropout or step out up to this long does not split a visit
+  min_dwell_seconds: 1.0       # shorter stays are passers-by, not visits
+
+panel: bottom-left             # corner of the statistics panel
+
+annotation:
+  color_by: class              # "class" colours each person like the zone they stand in; "track" one colour per person
+  show_masks: true
+  show_boxes: false
+  show_traces: false

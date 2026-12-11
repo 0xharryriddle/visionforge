@@ -1,0 +1,59 @@
+# Speed estimation - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# Same clip as vehicle-counting (German Autobahn A40 in Dortmund, filmed from a bridge).
+source: ../../assets/vehicle-counting/sample.mp4
+output_dir: ../../outputs/speed-estimation
+
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  classes: [car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 30
+
+# A rectangle lying on the road, used to map image pixels to metres on the road plane.
+# points: its 4 corners in the image, in order around it: the two corners of the near end,
+#   then the two corners of the far end (fractions of the frame; "units: pixel" for pixels).
+# width_m: real distance between points 1-2 (and 3-4); length_m: between points 2-3 (and 4-1).
+# Here: the left lane of the carriageway going away from the camera. Points 2-3 lie on the
+# dashed lane line, from the near end of a dash to the near end of the dash three periods
+# further (German Autobahn lane line: 6 m dash + 12 m gap = 18 m, so 3 x 18 = 54 m); points
+# 1-4 lie on the solid edge line next to the median, 3.5 m to the left. See README.md.
+calibration:
+  points: [[0.4586, 0.9134], [0.5694, 0.9171], [0.6257, 0.7044], [0.5749, 0.7036]]
+  units: relative
+  width_m: 3.5
+  length_m: 54
+
+# Where speeds are measured (the box bottom-centre must be inside). Far away one pixel is
+# more than a metre of road, so the zone stops 60 m beyond the calibration's near end.
+measure_zone:
+  name: measured
+  points: [[0.0, 0.8707], [0.3534, 0.6898], [0.7045, 0.6954], [0.7623, 1.0], [0.0, 1.0]]
+  units: relative
+
+speed:
+  window_seconds: 1.0          # each speed sample is a straight-line fit over this long
+  smoothing: 15                # median of this many window speeds
+  skip_frames: 5               # ignore the first and last frames of every track
+  min_track_frames: 15         # shorter tracks (after skipping) are not reported
+  # Vehicles whose mean speed is above this threshold are flagged and drawn red; null = off.
+  # 110 km/h is an arbitrary demo threshold, NOT the legal limit of the road in the sample.
+  limit_kmh: 110
+  directions: [away, towards]  # names for travel along / against the calibration length
+  histogram_bin_kmh: 10
+
+panel: top-left
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  # Colours used by state: not measured yet, first direction, second direction, above the threshold.
+  palette: ["#9e9e9e", "#2e86de", "#20bf6b", "#eb3b5a"]

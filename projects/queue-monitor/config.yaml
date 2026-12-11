@@ -1,0 +1,44 @@
+# Queue monitor - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/queue-monitor/sample.mp4
+output_dir: ../../outputs/queue-monitor
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.25
+  imgsz: 960                   # not 640: people standing behind each other in the line are small and half hidden
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:                       # used only to see a person step from the lane into the service zone
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# Two floor polygons for ONE camera view - redraw them for another video
+# (python -m core.draw --project queue-monitor). A person is where their feet are (the bottom
+# centre of their box). Points are fractions of the frame (0-1, x to the right, y down); add
+# "units: pixel" to give pixels instead.
+lane:                          # where people stand while they wait, back end to the service point
+  name: queue lane
+  points: [[0.0782, 0.5077], [0.6099, 0.5563], [0.6099, 0.6509], [0.0782, 0.6231]]
+service:                       # where a person is served: here the bus door, beside the staff member
+  name: service point
+  points: [[0.6099, 0.5285], [0.7897, 0.5424], [0.7897, 0.6676], [0.6099, 0.6676]]
+
+rules:
+  anchor: bottom_center        # the feet
+  smooth_seconds: 1.0          # queue length = mean of the lane count over the last second, rounded
+  serve_seconds: 0.3           # time in the service zone that counts as served (or vanishing there)
+  estimate_intervals: 5        # recent times between serves averaged for "wait if you join now"
+
+bin_seconds: 10                # one row of the summary table (<stem>_summary.csv) per 10 s
+panel: top-left                # corner of the statistics panel
+
+annotation:
+  color_by: class              # overridden per person: amber in the lane, green at the service point, grey elsewhere
+  show_masks: true
+  show_boxes: false
+  show_traces: false

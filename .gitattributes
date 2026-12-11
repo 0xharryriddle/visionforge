@@ -1,0 +1,11 @@
+# Text files are stored and checked out with LF line endings on every platform.
+* text=auto eol=lf
+
+# Media and model files are never converted.
+*.mp4 binary
+*.webm binary
+*.gif binary
+*.jpg binary
+*.png binary
+*.pt binary
+*.onnx binary

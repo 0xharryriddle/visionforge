@@ -1,0 +1,78 @@
+# Traffic state - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# Same clip as vehicle-counting and speed-estimation (German Autobahn A40 in Dortmund, filmed
+# from a bridge): reused, not duplicated.
+source: ../../assets/vehicle-counting/sample.mp4
+output_dir: ../../outputs/traffic-state
+
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  classes: [car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 30
+
+# Road-plane calibration, copied unchanged from projects/speed-estimation/config.yaml (same
+# camera, same clip; see that README for how it was measured). A rectangle in the left lane of
+# the carriageway going away: corners 2-3 on the dashed lane line, from the near end of a dash
+# to the near end of the dash three periods further (6 m dash + 12 m gap = 18 m, x 3 = 54 m);
+# corners 1-4 on the solid edge line next to the median, 3.5 m to the left.
+# Road coordinates: y along the road (0 = near end of the rectangle, 54 m = far end),
+# x across it (0 = edge line by the median of the carriageway going away, positive to the right).
+calibration:
+  points: [[0.4586, 0.9134], [0.5694, 0.9171], [0.6257, 0.7044], [0.5749, 0.7036]]
+  units: relative
+  width_m: 3.5
+  length_m: 54
+
+# Carriageways: "away" = traffic moves to larger road y (away from the camera), "towards" =
+# to smaller y. The panel of each one is drawn in the given corner.
+carriageways:
+  - {name: towards, travel: towards, panel: top-left}
+  - {name: away, travel: away, panel: top-right}
+
+# Lanes as ranges of road x (metres), between the painted lines found on a median background
+# frame mapped to the road plane (see README.md). Lane 1 is next to the median.
+lanes:
+  - {name: T1, carriageway: towards, x: [-7.3, -4.2]}
+  - {name: T2, carriageway: towards, x: [-10.8, -7.3]}
+  - {name: T3, carriageway: towards, x: [-13.6, -10.8], auxiliary: true}   # wide dashes: auxiliary lane
+  - {name: A1, carriageway: away, x: [0.0, 3.5]}
+  - {name: A2, carriageway: away, x: [3.5, 7.2]}
+
+measure:
+  line_y_m: 10                 # the measuring line, 10 m beyond the near end of the rectangle
+  stretch_m: [0, 54]           # density/speed stretch: exactly the calibration rectangle's length
+  reference_band: 0.06         # bottom band of the mask (fraction of its height) that locates a vehicle
+  speed_window_s: 1.0          # speeds are straight-line fits over this long
+  lane_window_s: 0.3           # lane of a crossing = median lane position over this long before it
+  min_headway_s: 1.0           # closer crossings in one lane by tracks never seen together = one vehicle
+  bin_seconds: 5               # flow per time bin
+  tailgating_s: 2.0            # headways below this are counted as short ("2-second rule")
+
+# Plain-language state per carriageway, from the last window_seconds of the stretch.
+# These thresholds are chosen for this demo; they are not taken from a standard.
+state:
+  window_seconds: 5
+  free_kmh: 70                 # dense below this space-mean speed ...
+  dense_density: 20            # ... or from this many vehicles per km and through lane
+  queue_kmh: 30                # queueing below this speed ...
+  queue_density: 45            # ... or from this density
+  hold_seconds: 1.0            # a new state must persist this long before it is shown
+  margin: 0.1                  # and a better one must clear the thresholds by 10 %
+  warmup_seconds: 1            # no state before the window holds this much video
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  mask_opacity: 0.4
+  # Carriageway colours (towards, away), then the colour of a headway below tailgating_s;
+  # a further colour (grey if not given) marks vehicles outside every lane.
+  palette: ["#f47230", "#257de0", "#dc3c3d"]

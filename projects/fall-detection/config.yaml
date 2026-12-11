@@ -1,0 +1,56 @@
+# Fall detection - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+# The thresholds below were tuned on the one sample clip (see README.md, "How well it works").
+
+source: ../../assets/fall-detection/sample.mp4
+output_dir: ../../outputs/fall-detection
+
+model:
+  backend: yolo-pose           # people + 17 COCO joints (core/models/yolo_pose.py)
+  weights: yolo26n-pose.pt     # smallest COCO pose checkpoint, downloaded on first run
+  confidence: 0.1              # low on purpose: people lying on the floor score 0.05-0.45
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.2   # let a person who is already on the floor start a track
+  lost_track_buffer: 60        # keep an id through short dropouts (2 s at 30 fps)
+
+detection:
+  min_joint_confidence: 0.4    # joints below this are not used (torso angle, legs, hips)
+  # Posture of one frame. Each pair is "upright at or below / on the ground at or above"
+  # (between the two: low, no decision).
+  torso_up_deg: 35             # torso (hips -> shoulders) angle from vertical
+  torso_down_deg: 60
+  aspect_up: 0.75              # box width / height
+  aspect_down: 1.2
+  knee_folded_deg: 110         # knee angle below this: kneeling / sitting on the heels (low)
+  legs_out_deg: 55             # hips -> ankles beyond this from vertical: sitting on the floor
+  use_height: false            # box height vs standing height: only with a fixed, non-zooming camera
+  height_up: 0.75
+  height_down: 0.45
+  # Events
+  fall_max_seconds: 1.0        # last upright frame -> on the ground within this: a fall ...
+  min_drop: 0.05               # ... if the hips also came down this far (upright body heights)
+  confirm_down_seconds: 0.2    # on the ground this long before it counts
+  confirm_up_seconds: 0.3      # upright this long before it counts
+  confirm_sit_seconds: 1.0     # sitting / kneeling up this long ends the time on the ground
+  alert_seconds: 3.0           # the alarm: lying on the ground longer than this
+  # Broken tracks
+  link_seconds: 1.0            # a new track starting low within this long after a track ended ...
+  link_distance: 1.5           # ... and within this many standing heights continues that person
+  lost_seconds: 1.0            # unseen this long while down: the event ends as "lost"
+  min_track_seconds: 1.0       # people seen for less than this (without an event) are not listed
+  reference_seconds: 3.0       # standing height = median box height over this much upright time
+
+banner_seconds: 2.0            # how long the "fall" banner stays on the video
+panel: top-left                # corner of the people panel
+max_panel_rows: 6
+
+annotation:
+  show_masks: false            # the pose model has no masks
+  show_boxes: true
+  show_traces: false
+  smart_labels: true
+  # Box colours by state, in this order: unknown, upright, low, down, alarm.
+  palette: ["#aaaaaa", "#50c850", "#ffd000", "#ff8c00", "#e64646"]

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv*/
+.pytest_cache/
+.ruff_cache/
+
+# Model weights are downloaded on first run, never committed
+weights/
+*.pt
+*.onnx
+*.engine
+*.ts
+
+# Generated results
+outputs/
+runs/
+.gradio/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

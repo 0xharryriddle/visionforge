@@ -1,0 +1,39 @@
+# Fruit counting - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/fruit-counting/sample.mp4
+output_dir: ../../outputs/fruit-counting
+
+model:
+  backend: yoloe-seg            # open-vocabulary backend, core/models/yoloe_seg.py
+  weights: yoloe-26n-seg-pf.pt  # prompt-free YOLOE-26 nano (16 MB), downloaded on first run
+  classes: [lemon]              # what to count: names from the model's 4,585-name vocabulary
+  options:
+    # The prompt-free vocabulary finds the fruit but often names it after a look-alike:
+    # on the sample most lemons score highest as "apple". Count those names as lemons too.
+    synonyms:
+      lemon: [apple, orange, mandarin orange]
+  confidence: 0.3
+  device: auto                  # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# The sample is a hand-held camera pulling back from a crate of lemons: the fruit stays put and
+# the camera moves, so there is no counting line - the headline is the number of distinct
+# fruit tracked ("seen"). For fruit moving past a fixed camera (conveyor, sorting line), give a
+# line instead and each fruit is counted once when it crosses it, e.g.
+#   line: {start: [0.5, 0.05], end: [0.5, 0.95]}      (or: run.py --line 0.5 0.05 0.5 0.95)
+line: null
+
+counting:
+  min_track_frames: 5           # frames a track needs before it counts as a distinct fruit
+  max_box_area: null            # e.g. 0.25: ignore boxes over 25% of the frame (a whole bin)
+
+annotation:
+  color_by: track
+  show_masks: true
+  show_boxes: false
+  show_traces: false

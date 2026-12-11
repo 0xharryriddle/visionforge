@@ -1,0 +1,47 @@
+# Wildlife monitor - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/wildlife-monitor/sample.mp4
+output_dir: ../../outputs/wildlife-monitor
+
+model:
+  backend: yoloe-seg            # open-vocabulary YOLOE (core/models/yoloe_seg.py)
+  weights: yoloe-26n-seg-pf.pt  # prompt-free YOLOE-26 nano (16 MB), downloaded on first run
+  # Names from the checkpoint's 4,585-name vocabulary. The species a camera on a wetland in
+  # Wyoming can expect, plus two generic names ("animal", "bird", see visits.generic) that
+  # keep an animal the model cannot name - without them the night-time foxes are not found.
+  # The vocabulary has no "elk", "boar", "lynx" or "hare".
+  classes: [deer, moose, bison, wolf, coyote, fox, bear, goose, duck, swan, animal, bird]
+  confidence: 0.25
+  device: auto                  # GPU if one is usable, otherwise CPU
+
+# The camera burns a status bar (logo, temperature, date, time) into the bottom of every
+# frame. It is blanked before the model sees the frame, and an animal touching it counts as
+# cut off when the best snapshot is chosen.
+ignore:
+  - name: status bar
+    points: [[0.0, 0.93], [1.0, 0.93], [1.0, 1.0], [0.0, 1.0]]
+
+visits:
+  gap_seconds: 5.0              # a visit goes on while an animal reappears within this long
+  min_seconds: 1.0              # shorter = a false trigger, listed apart
+  hold_seconds: 0.5             # "most at once" must hold this long
+  generic: [animal, bird]       # these names make a visit but do not name the species
+  min_species_share: 0.25       # below this share of specific names: reported as "animal?"
+  cut_threshold: 0.05           # frame change that marks the next clip; null = one recording
+  min_box_area: 0.0
+  max_box_area: null
+
+snapshots:
+  full_size: 0.1                # an animal covering 10 % of the picture is big enough
+  sharp_reference: 100.0        # Laplacian variance at which sharpness scores 0.5
+  cut_off_factor: 0.4           # score factor for an animal touching the edge or status bar
+  edge_margin: 0.01
+  columns: 3                    # tiles per row of the contact sheet
+
+annotation:
+  color_by: class
+  show_masks: true
+  show_boxes: false
+  show_labels: true

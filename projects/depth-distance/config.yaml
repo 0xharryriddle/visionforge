@@ -1,0 +1,71 @@
+# Depth distance - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+# DEMO ONLY: a small monocular depth model, not a safety system (see README.md).
+
+# Same clip as vehicle-counting (German Autobahn A40 in Dortmund, filmed from a bridge).
+source: ../../assets/vehicle-counting/sample.mp4
+output_dir: ../../outputs/depth-distance
+
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.3
+  classes: [person, bicycle, car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 30
+
+depth:
+  weights: yolo26n-depth.pt    # Ultralytics YOLO26n monocular depth, downloaded on first run
+  # Network input [height, width]; the frame is resized to it without letterbox. 416 x 736 keeps
+  # the 16:9 shape and costs half as much as the square 768 the weights were trained at, with
+  # the same accuracy on the sample (README.md). 768 gives the square training size.
+  imgsz: [416, 736]
+  every: 3                     # depth on every 3rd frame, the last map reused in between
+  device: null                 # null = same as model.device
+  # The raw output is NOT metres on this camera (5-6 times too small, see README.md), so a
+  # scale is fitted from points whose real distance from the camera is known. Here: the near
+  # ends of four lane-line dashes, 18 m apart, on the carriageway going away; their distances
+  # (camera-axis depth) follow from the 6 m + 12 m Autobahn marking pattern and the road's
+  # vanishing point. Without "reference", "scale" (metres per model unit) is used as given;
+  # with neither, everything stays in raw model units and nothing is called metres.
+  scale: null
+  reference:
+    points: [[0.5694, 0.9171], [0.5989, 0.8056], [0.6152, 0.7438], [0.6257, 0.7045]]
+    distances_m: [44.6, 62.4, 80.3, 98.2]
+    units: relative
+    fit_seconds: 2.0           # depth maps of the first 2 s fit the scale; then it is fixed
+
+distance:
+  percentile: 50               # median depth inside the mask
+  edge_px: 3                   # mask border pixels ignored (they mix object and background)
+  min_pixels: 20               # fewer valid pixels: no distance for that object on that frame
+  smoothing_seconds: 0.5       # running median per object
+  min_samples: 5               # objects measured fewer times are left out of the results
+
+# Distance bands, in metres (raw model units when uncalibrated). Demo values for this camera.
+bands:
+  near: 50
+  far: 80
+  hysteresis: 2                # must pass a boundary by this much to change band
+
+alert:
+  distance: 42                 # closer than this opens an alert event; null = off
+  max_gap_seconds: 0.5         # an object unseen for longer ends its alert
+
+inset:
+  show: true
+  anchor: top-right
+  width: 0.25
+
+panel: top-left
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  # Colours by band: near, mid, far, no distance yet.
+  palette: ["#eb3b5a", "#f7b731", "#20bf6b", "#9e9e9e"]

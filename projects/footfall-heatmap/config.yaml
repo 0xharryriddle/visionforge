@@ -1,0 +1,54 @@
+# Footfall heatmap - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/footfall-heatmap/sample.mp4
+output_dir: ../../outputs/footfall-heatmap
+
+model:
+  backend: yolo-seg            # core.models backend; swap it without touching project code
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.2              # low: people in the crowd behind are often partly hidden
+  imgsz: 960                   # people are small in a wide shot; 640 misses half of them
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.3
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 30
+
+# The counting line. Coordinates are fractions of the frame (0-1), so the same line works at
+# any resolution; set "units: pixel" to give pixels instead.
+# Direction: stand at "start" and look towards "end" - people moving to your LEFT are "in",
+# people moving to your RIGHT are "out". Swap start and end to flip it. The output video
+# draws an arrow on the line pointing in the "in" direction.
+line:
+  start: [0.35, 0.95]          # bottom end first: people walking right-to-left are "in"
+  end: [0.35, 0.55]
+  units: relative
+  anchor: bottom_center        # the feet must cross the line
+  min_frames: 1
+
+bin_seconds: 5                 # length of one bin of the entries/exits time series
+
+heatmap:
+  anchor: bottom_center        # feet position = bottom centre of each tracked person's box
+  sigma: 0.015                 # footprint spread, fraction of the frame height
+  downscale: 4                 # heat grid resolution = frame / 4
+  percentile: 95               # colour scale saturates here, so a few people standing still
+                               # do not wash out the walkways (100 = the maximum)
+  gamma: 0.5                   # < 1 lifts faint paths
+  opacity: 0.7                 # opacity of the hottest pixels on the video
+  image_opacity: 0.8           # same, on the final heatmap image
+  min_level: 0.03              # below this nothing is drawn: the video stays untouched
+  colormap: turbo
+  show_on_video: true
+  show_feet: true
+
+annotation:
+  color_by: track
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  mask_opacity: 0.35

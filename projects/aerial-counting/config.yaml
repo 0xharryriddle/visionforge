@@ -1,0 +1,44 @@
+# Aerial counting - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/aerial-counting/sample.mp4
+output_dir: ../../outputs/aerial-counting
+
+model:
+  backend: yolo-obb            # this project's backend (backend.py), registered with core.models
+  weights: yolo26n-obb.pt      # YOLO26 nano, oriented boxes, DOTA v1 (6 MB, downloaded on first run)
+  imgsz: 1024                  # the size the DOTA checkpoints were trained at
+  confidence: 0.25
+  duplicate_iou: 0.5           # one vehicle reported as both small and large: keep one (rotated IoU)
+  # Any of the 15 DOTA v1 classes: plane, ship, storage tank, baseball diamond, tennis court,
+  # basketball court, ground track field, harbor, bridge, large vehicle, small vehicle,
+  # helicopter, roundabout, soccer ball field, swimming pool. For a marina: [ship].
+  classes: [small vehicle, large vehicle]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.3
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 60        # parked cars blink in and out of detection; keep their id 2 s
+  minimum_consecutive_frames: 3
+
+# The sample is a drone hovering straight above a crossroads: the view does not move, so the
+# headline is the number of distinct objects tracked ("seen"). For a drone flying a survey line
+# use camera: moving - the headline becomes the median number in view per frame.
+counting:
+  camera: fixed                # fixed | moving
+  min_track_frames: 15         # half a second at 30 fps before a track counts as an object
+
+# Off by default. For traffic, a line counts each vehicle once when its centre crosses it:
+#   line: {start: [0.30, 0.20], end: [0.30, 0.95]}     (or: run.py --line 0.3 0.2 0.3 0.95)
+line: null
+
+survey:
+  metres_per_pixel: null       # ground sample distance; set it to get sizes in metres too
+  heading_bins: 12             # 15-degree sectors over 0-180
+  min_aspect: 1.15             # boxes squarer than this get no heading
+  chart: true                  # write <stem>_headings.png
+
+annotation:
+  show_labels: true            # tracker id above each box; colour = class (see the legend)
