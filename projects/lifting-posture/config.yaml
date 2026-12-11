@@ -1,0 +1,53 @@
+# Lifting posture - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+# A demonstration of pose estimation, not a medical or occupational safety assessment.
+
+source: ../../assets/lifting-posture/sample.mp4
+output_dir: ../../outputs/lifting-posture
+
+model:
+  backend: yolo-pose           # people + 17 COCO joints (core/models/yolo_pose.py)
+  weights: yolo26m-pose.pt     # medium: nano reads the deep bend of shot A 8-14 deg low
+  confidence: 0.3
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 60        # keep a person's id through short dropouts (2.5 s at 24 fps)
+
+posture:
+  min_joint_confidence: 0.5    # joints below this are not used for an angle
+  smoothing_seconds: 0.125     # running median (3 frames at 24 fps) of every angle and the view check
+  band_edges: [20, 60]         # trunk bands: 0-20, 20-60, over 60 degrees
+  # View check: horizontal shoulder distance / torso length. Side ~0, three-quarter 0.3-0.55,
+  # facing the camera (or away from it) about 0.6. Frontal: no angles are reported.
+  three_quarter_ratio: 0.30
+  frontal_ratio: 0.58          # frontal from here ...
+  frontal_exit_ratio: 0.52     # ... until the ratio is back under this
+  # A bend: trunk past bend_trunk_deg, or knee below bend_knee_deg; it ends when both are
+  # back past their exit values (hysteresis).
+  bend_trunk_deg: 30
+  bend_trunk_exit_deg: 25
+  bend_knee_deg: 110
+  bend_knee_exit_deg: 120
+  min_bend_seconds: 0.3        # shorter bends are dropped
+  merge_seconds: 0.3           # bends closer than this are one bend
+  max_gap_seconds: 0.5         # a bend not measured for longer than this ends
+  # Class of a bend, from the knee angle at its deepest point (180 = straight leg)
+  straight_knee_deg: 135       # at or above: bent back (stoop)
+  bent_knee_deg: 90            # at or below: bent knees (squat); in between: semi-squat
+  risky_trunk_deg: 60          # risky time: trunk over this with straight knees
+  min_track_seconds: 1.0       # people measured for less than this (without a bend) are not listed
+
+cut_threshold: 0.1             # frame change that marks a cut between shots; null = off
+
+panel: top-left                # corner of the people panel
+max_panel_rows: 4
+
+annotation:
+  show_masks: false            # the pose model has no masks
+  show_boxes: true
+  show_traces: false
+  # Box colours, in this order: no angle (frontal or joints not found), trunk 0-20, 20-60, over 60.
+  palette: ["#aaaaaa", "#50c850", "#ffa500", "#e64646"]

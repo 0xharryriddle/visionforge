@@ -1,0 +1,60 @@
+# Near miss - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/near-miss/sample.mp4
+output_dir: ../../outputs/near-miss
+
+model:
+  backend: yolo-obb            # this project's backend (backend.py), registered with core.models
+  weights: yolo26n-obb.pt      # YOLO26 nano, oriented boxes, DOTA v1 (6 MB); yolo26s-obb.pt: README
+  imgsz: 1024                  # the size the DOTA checkpoints were trained at
+  confidence: 0.25
+  duplicate_iou: 0.5           # one vehicle reported as both small and large: keep one (rotated IoU)
+  classes: [small vehicle, large vehicle]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.3
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 60        # dark cars blink in and out of detection; keep their id 2 s
+  minimum_consecutive_frames: 3
+
+# One conflict area per entry arm, in the order you want them reported.
+#   zone:     where that arm's entering traffic and the circulating traffic share road (the
+#             patch just past the give-way line); a vehicle is "in" it when its rotated box
+#             overlaps it.
+#   approach: the arm's inbound lane before the give-way line. A vehicle seen there just
+#             before (or while) it reaches the zone is entering; one seen elsewhere is
+#             circulating.
+# Points are fractions of the frame (x right, y down); `python -m core.draw --project
+# near-miss` redraws them on a frame of your own video. The sample's roundabout runs
+# anticlockwise.
+conflicts:
+  - name: north
+    zone: {points: [[0.3440, 0.1878], [0.3987, 0.1669], [0.4183, 0.2434], [0.3636, 0.2782]]}
+    approach: {points: [[0.3675, 0.0], [0.4378, 0.0], [0.4261, 0.1530], [0.3753, 0.1878]]}
+  - name: west
+    zone: {points: [[0.3127, 0.5841], [0.3557, 0.5841], [0.3675, 0.6954], [0.3245, 0.7093]]}
+    approach: {points: [[0.0, 0.5494], [0.3088, 0.5633], [0.3127, 0.6537], [0.0, 0.6537]]}
+  - name: south
+    zone: {points: [[0.5708, 0.7510], [0.6177, 0.7232], [0.6294, 0.8067], [0.5825, 0.8345]]}
+    approach: {points: [[0.5395, 1.0], [0.5942, 1.0], [0.6020, 0.8345], [0.5512, 0.8484]]}
+  - name: east
+    zone: {points: [[0.6411, 0.2990], [0.6802, 0.3199], [0.6880, 0.4172], [0.6489, 0.4172]]}
+    approach: {points: [[1.0, 0.4451], [1.0, 0.5076], [0.6959, 0.4381], [0.6959, 0.3755]]}
+
+pet:
+  threshold_seconds: 1.0       # a near miss: post-encroachment time under this
+  window_seconds: 3.0          # an arrival more than this long after the other stream left is
+                               # separate traffic, not an interaction
+  min_frames: 3                # frames in a zone before a visit counts
+  merge_seconds: 1.0           # back in the same zone this soon (the detector blinked): same visit
+  min_overlap: 0.0             # share of the box that must be in the zone (0 = touching it)
+  lookback_seconds: 3.0        # how far back "was it in the approach?" looks
+  min_history_seconds: 0.2     # seen this long outside the approach before the zone: circulating
+
+snapshots: true                # write <stem>_nearmiss_NN.jpg: the frame pair of each near miss
+
+annotation:
+  show_labels: true            # tracker id next to each box

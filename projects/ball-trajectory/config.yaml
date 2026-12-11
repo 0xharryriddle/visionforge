@@ -1,0 +1,70 @@
+# Ball trajectory - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/ball-trajectory/sample.mp4
+output_dir: ../../outputs/ball-trajectory
+
+model:
+  backend: yoloe-seg             # open-vocabulary backend, core/models/yoloe_seg.py
+  weights: yoloe-26s-seg-pf.pt   # prompt-free YOLOE-26 small; the nano misses the ball too often
+  classes: [volleyball, person]  # names from the model's built-in 4,585-name vocabulary
+  options:
+    # The prompt-free vocabulary sees this ball mostly as a "handball" or a "basketball"
+    # (on the sample "volleyball" alone finds it on 33 of 81 checked frames, with these 53).
+    synonyms:
+      volleyball: [basketball, handball]
+  confidence: 0.1                # low on purpose: the linker sorts out the ball from the rest
+  imgsz: 1280                    # the ball is 15-25 px across in a 720p frame
+  device: auto                   # GPU if one is usable, otherwise CPU
+
+tracker:                         # players (ByteTrack), to name the one nearest each contact
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+ball:
+  class_name: volleyball
+  confidence: 0.1
+  foot_fraction: 0.3             # a "ball" in the bottom 30 % of a player's box is a shoe
+  static_radius_px: 6            # pixels at 720p, scaled with the frame height
+  static_frames: 12              # ... seen on 12 frames at one spot of the hall = not in play
+
+players:
+  class_name: person
+  confidence: 0.3
+  reach: 0.35                    # name a player at a contact within 0.35 x their box height
+
+camera:
+  compensate: true               # remove camera tilt/zoom (homography from the floor and walls)
+  width: 640
+  min_inliers: 30
+  cut_residual: 12               # a hard cut starts a new shot (the sample joins two clips)
+
+linking:
+  max_gap_s: 0.2
+  gate_px: 20
+  gate_speed: 0.6
+  start_gate_px: 45
+  min_points: 6                  # a tracklet needs 6 detections to count
+  min_extent_px: 30
+  max_inside: 0.5                # a "ball" inside players' boxes most of the time is a head or a hand
+  bridge_s: 1.0                  # a path continues across up to 1 s (video) without the ball
+
+flights:
+  penalty_px2: 1500              # larger = fewer contacts
+  min_points: 6
+  merge_unclaimed: true          # a "contact" with nobody in reach is joined back into one flight
+
+# The sample is slow motion: a blocker stays in the air for over 2 s of video, a real block
+# jump lasts 0.5-0.7 s. Real time is therefore about 0.25-0.35 x video time. All times are
+# reported in video seconds; est_real_s and est_apex_m use this estimate. Set null for no
+# estimates, 1.0 for real-time footage.
+time_scale: 0.3
+time_scale_note: >-
+  estimated for the sample, not measured: the footage is slow motion (about 3-4x); see README
+
+render:
+  second_pass: true              # redraw the video once the flights are known
+  buffer_frames: 5400            # frames kept in memory (JPEG) for that; longer = first pass only
+  jpeg_quality: 92
+  trail_s: 6.0

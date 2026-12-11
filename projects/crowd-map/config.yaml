@@ -1,0 +1,69 @@
+# Crowd map - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# A zebra crossing seen steeply from high above (Pexels 36673526, see README.md).
+source: ../../assets/crowd-map/sample.mp4
+output_dir: ../../outputs/crowd-map
+
+model:
+  backend: yolo-seg-boxes      # yolo-seg without masks (backend.py): only boxes are needed
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  imgsz: 1600                  # people seen from above are small and unusual: upscaling the
+                               # 1280 px frame finds far more of them than a bigger model
+  confidence: 0.2
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.25
+  high_conf_det_threshold: 0.35
+  lost_track_buffer: 30
+
+# A rectangle lying on the ground of the FIRST frame, used to map image pixels to metres.
+# points: its 4 corners in order around it (fractions of the frame; "units: pixel" for pixels).
+# width_m: real distance between points 1-2 (and 3-4); length_m: between points 2-3 (and 4-1).
+# Here: on the big zebra crossing, from the top end of the 5th stripe's centre line to the top
+# end of the 10th (5 stripe periods of 0.925 m), and down the stripes to their bottom ends
+# (10.43 m, from a camera fit to both crossings). See README.md, "How the sample was calibrated".
+calibration:
+  points: [[0.5089, 0.3325], [0.9223, 0.3886], [0.5344, 0.7632], [0.0688, 0.6873]]
+  units: relative
+  width_m: 4.625
+  length_m: 10.43
+
+# Region of the first frame that is mapped (null = the whole first frame). Must lie on the ground.
+area: null
+
+border_px: 3                   # boxes cut by the left, right or bottom edge are not mapped
+occluded_feet_ratio: 0.75      # a box shorter than 75 % of a typical person's box there has its
+                               # legs hidden: feet put one typical height below its top (null = off)
+stature_confidence: 0.5        # boxes at least this confident teach the typical height
+
+motion:
+  compensate: true             # the sample's camera drifts by about 60 px over 11 s
+  scale: 0.5
+  max_corners: 600
+  min_inliers: 40
+
+proximity_m: 1.0               # "close" = feet nearer than this to someone else's
+
+density:
+  sigma_m: 0.7                 # each person counts as a Gaussian of this spread
+  cell_m: 0.25
+  scale_max_pm2: 1.5           # top of the colour scale
+
+speed:
+  enabled: true                # off for a time-lapse or slow-motion clip (--no-speed)
+  window_seconds: 1.0
+  moving_ms: 0.3
+  min_track_seconds: 1.0
+
+map:
+  pixels_per_m: null           # null = fit the map to the video's height
+  max_width_ratio: 1.5
+  grid_m: 1.0
+  show_flow: true
+  background_every: 5
+
+panel: top-left

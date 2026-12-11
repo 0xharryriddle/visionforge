@@ -1,14 +1,14 @@
 <h1 align="center">visionforge</h1>
 
 <p align="center">
-  <b>30 computer-vision demos. One command each. Every result checked against the footage.</b>
+  <b>36 computer-vision demos. One command each. Every result checked against the footage.</b>
 </p>
 
 <p align="center">
   <a href=".github/workflows/tests.yml"><img src="https://github.com/linhlln1104/visionforge/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="assets/readme/badge-python.svg" alt="python 3.11 to 3.13">
   <img src="assets/readme/badge-device.svg" alt="runs on CPU or GPU">
-  <img src="assets/readme/badge-demos.svg" alt="30 demos">
+  <img src="assets/readme/badge-demos.svg" alt="36 demos">
   <a href="#licence"><img src="assets/readme/badge-licence.svg" alt="licence AGPL-3.0"></a>
 </p>
 
@@ -35,8 +35,8 @@ a JSON summary and CSV tables.
 - **Measured, not just shown.** Every project README checks its output against the footage -
   counts by eye, hand labels, known distances - and says where the small default model gets it
   wrong.
-- **Runs anywhere.** Nano models by default; most demos take under a minute and a half on a
-  desktop CPU. A webcam or a stream works in place of the sample.
+- **Runs anywhere.** Nano models by default, a bigger one only where the README shows nano falls
+  short; most demos take under a minute and a half on a desktop CPU. A webcam or a stream works in place of the sample.
 - **One core, thin projects.** Every demo is a short pipeline over the same model interface,
   tracker, counting rules, video writer, CLI and Gradio app. `python -m core.new` starts a new one.
 - **Tested without a model.** The decision logic of every project is unit-tested on synthetic
@@ -103,6 +103,13 @@ with the command, the measured accuracy and the timings.
 <sub>Distance to every vehicle from one ordinary camera (a demo).<br>Sample: <b>which of two is nearer: right for 97 % of pairs</b></sub>
 </td>
 </tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/near-miss"><img src="assets/near-miss/thumb.gif" width="288" alt="near-miss demo"></a><br>
+<b><a href="projects/near-miss">near-miss</a></b><br>
+<sub>Post-encroachment time at a roundabout; near misses ranked.<br>Sample: <b>13 of 16 conflicts found, 9 near misses</b></sub>
+</td>
+</tr>
 </table>
 
 ### People and places
@@ -140,6 +147,18 @@ with the command, the measured accuracy and the timings.
 <a href="projects/video-search"><img src="assets/video-search/thumb.gif" width="288" alt="video-search demo"></a><br>
 <b><a href="projects/video-search">video-search</a></b><br>
 <sub>Index once with 4,585 names, then search without the model.<br>Sample: <b>bus, trash can, no dog: answered in about 40 ms</b></sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/crowd-map"><img src="assets/crowd-map/thumb.gif" width="288" alt="crowd-map demo"></a><br>
+<b><a href="projects/crowd-map">crowd-map</a></b><br>
+<sub>A metric bird's-eye map of a crowd from one camera.<br>Sample: <b>65 people on 294 m², walking at 1.19 m/s</b></sub>
+</td>
+<td width="33%" valign="top">
+<a href="projects/background-replace"><img src="assets/background-replace/thumb.gif" width="288" alt="background-replace demo"></a><br>
+<b><a href="projects/background-replace">background-replace</a></b><br>
+<sub>Blurs or replaces the room behind people, held objects kept.<br>Sample: <b>subject in 360 of 360 frames</b></sub>
 </td>
 </tr>
 </table>
@@ -198,21 +217,38 @@ with the command, the measured accuracy and the timings.
 <sub>Who steps beyond the platform edge, and what the train is doing.<br>Sample: <b>7 boardings, no violations</b></sub>
 </td>
 <td width="33%" valign="top">
+<a href="projects/ppe-compliance"><img src="assets/ppe-compliance/thumb.gif" width="288" alt="ppe-compliance demo"></a><br>
+<b><a href="projects/ppe-compliance">ppe-compliance</a></b><br>
+<sub>Hard hat and hi-vis vest per worker, with a violation log (a demo).<br>Sample: <b>6 of 6 people, 4 of 4 violations right</b></sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/lifting-posture"><img src="assets/lifting-posture/thumb.gif" width="288" alt="lifting-posture demo"></a><br>
+<b><a href="projects/lifting-posture">lifting-posture</a></b><br>
+<sub>Trunk and knee angles per lift, and time bent over 60° (a demo).<br>Sample: <b>3 of 3 lifts, trunk within 7° of labels</b></sub>
+</td>
+<td width="33%" valign="top">
 <a href="projects/camera-health"><img src="assets/camera-health/thumb.gif" width="288" alt="camera-health demo"></a><br>
 <b><a href="projects/camera-health">camera-health</a></b><br>
 <sub>Blur, cover, shift, darkness, freeze and cuts, with no model at all.<br>Sample: <b>4 of 4 simulated faults, no false alarm</b></sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="projects/exercise-counter"><img src="assets/exercise-counter/thumb.gif" width="288" alt="exercise-counter demo"></a><br>
 <b><a href="projects/exercise-counter">exercise-counter</a></b><br>
 <sub>Repetitions, tempo and range of motion from body pose.<br>Sample: <b>5 of 5 squats, 1.6 s each</b></sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="projects/team-tracking"><img src="assets/team-tracking/thumb.gif" width="288" alt="team-tracking demo"></a><br>
 <b><a href="projects/team-tracking">team-tracking</a></b><br>
 <sub>Splits players into two teams by kit colour learned from the video.<br>Sample: <b>92 of 96 checked people on the right team</b></sub>
+</td>
+<td width="33%" valign="top">
+<a href="projects/ball-trajectory"><img src="assets/ball-trajectory/thumb.gif" width="288" alt="ball-trajectory demo"></a><br>
+<b><a href="projects/ball-trajectory">ball-trajectory</a></b><br>
+<sub>A volleyball rally's ball path split into flights and contacts.<br>Sample: <b>8 flights; ball right on 61 of 81 frames</b></sub>
 </td>
 </tr>
 </table>
@@ -247,7 +283,7 @@ with the command, the measured accuracy and the timings.
 </table>
 
 <details>
-<summary><b>All 30 projects in one table</b>: what each does and its full result on the sample</summary>
+<summary><b>All 36 projects in one table</b>: what each does and its full result on the sample</summary>
 
 | Domain | Project | What it does, and its result on the bundled sample |
 |---|---|---|
@@ -258,6 +294,7 @@ with the command, the measured accuracy and the timings.
 | Traffic | [traffic-state](projects/traffic-state) | Measures what traffic engineers describe a road with - flow at a line, density and speed on a stretch of known length, time headways per lane - and names each carriageway's state (free flow, dense, queueing) with stated thresholds.<br><br>**Sample:** the slow carriageway carries more traffic (13 vehicles in 20 s at 42 km/h: dense) than the fast one (8 vehicles at 107 km/h: free flow); all 21 line crossings match hand labels within 0.1 s, in the right lane. |
 | Traffic | [vehicle-attributes](projects/vehicle-attributes) | Gives every counted vehicle a searchable entry - crossing time, direction, class and a colour name measured from its mask pixels in CIELAB against the road (with a confidence, or "unknown") - and marks only the matches of a query such as `color=red direction=in`. Reads no plates and claims no make or model.<br><br>**Sample:** 21 motorway vehicles: 11 black, 5 silver/grey, 3 white, 1 blue, 1 unknown; 14 of the 17 a person can name get the same name, none confidently wrong. |
 | Traffic | [path-patterns](projects/path-patterns) | Learns the routes vehicles take through a fixed camera view from their trajectories alone (no lines or zones drawn), then flags trajectories unlike them: off route, wrong way, or stopped where traffic flows. Saved routes score later video, live streams included, in one pass.<br><br>**Sample:** T-junction - 17 trajectories make 3 routes (10, 2 and 2 vehicles, each a single turning movement) and 3 unusual ones, each a turn made only once; in a check with injected tracks, every reversed and spliced track was flagged and no normal one. |
+| Traffic | [near-miss](projects/near-miss) | Traffic-safety surrogate measure at a roundabout filmed from above: post-encroachment time (PET) between an entering and a circulating car in a conflict area at each entry, from rotated boxes; gaps under 1 s are ranked as near misses, each with its frame pair.<br><br>**Sample:** 13 of the 16 entering-against-circulating interactions timed by eye found, none false; 9 near misses, PET down to 0.20 s, about 0.06 s short because boxes include shadows. |
 | Retail | [zone-dwell-time](projects/zone-dwell-time) | Counts the people inside named zones and measures how long each one stays: visitors, visits, average and longest dwell per zone.<br><br>**Sample:** 4 visitors at the entrance, 5.8 s on average. |
 | Retail | [footfall-heatmap](projects/footfall-heatmap) | Counts people crossing a line in each direction per time bin and builds a heatmap of where they walk and stand.<br><br>**Sample:** 10 in / 6 out, up to 20 people in view. |
 | Retail | [queue-monitor](projects/queue-monitor) | Queue length, people served per minute and the wait if you join now, from a side view of a single-file line (people whose feet are in a lane polygon; a serve is a tracked step from the lane into the service zone). It counts; it does not follow individuals.<br><br>**Sample:** bus-stop line with the faces blurred: about 8 waiting, 16 served in 29 s (one every 1.8 s), wait if you join now about 20 s; queue length within one person on 10 of 12 checked frames. |
@@ -269,12 +306,17 @@ with the command, the measured accuracy and the timings.
 | Logistics | [text-reading](projects/text-reading) | Reads the text in a video (container codes, company names, signs) and merges the readings of each physical text across frames into one log entry: voted text, first and last seen, where. Then searches the log.<br><br>**Sample:** 19 texts logged at a container berth; of 17 legible texts, 14 are read exactly and 3 with one wrong character. |
 | Sport | [exercise-counter](projects/exercise-counter) | Counts repetitions per person from body pose - squats, push-ups, pull-ups, sit-ups, jumping jacks - with the tempo and range of motion of every repetition.<br><br>**Sample:** 5 of 5 squats, 1.6 s each. |
 | Sport | [team-tracking](projects/team-tracking) | Tracks the players of a match and splits them into two teams by kit colour, learned from the video itself; referees become "other". Draws a position map per team.<br><br>**Sample:** 92 of 96 people on 8 checked frames get the right team. |
+| Sport | [ball-trajectory](projects/ball-trajectory) | Follows the ball of a volleyball rally (prompt-free YOLOE small), removes camera motion and cuts the path into parabolic flights between contacts: duration, apex in the picture, nearest player at each contact; real time and apex height only through a configured slow-motion time scale.<br><br>**Sample:** a slow-motion rally - 8 flights, 4 contacts with a player named; the ball marked right on 61 of 81 checked frames where it is visible, no marks when it is not. |
 | Privacy | [privacy-blur](projects/privacy-blur) | Blurs, pixelates or flattens every person, with fail-safe rules (dilated masks, unconfirmed detections covered too, a hold through missed frames) and a measured leak rate.<br><br>**Sample:** everyone walking in the foreground is covered; 2 to 4 of the 25-35 people per frame, far away or half hidden, stay visible. |
+| Video | [background-replace](projects/background-replace) | Separates the main one or two people, and what they hold in their hands, from the room, then blurs the background or replaces it with a picture or a colour, like a video call; writes an alpha matte and measures edge quality and flicker. Uses the medium segmentation model.<br><br>**Sample:** a video call - the subject kept in 360 of 360 frames, the phone and folder she picks up too; 19 of 24 frames checked by eye clean. Against 900 keyed green-screen frames: boundary IoU 0.60 (nano 0.40). |
 | City | [scene-parsing](projects/scene-parsing) | Labels every pixel of a street-level video (road, building, vegetation, sky, people, vehicles ...) and follows the share of each over time, including the green view index used in urban planning.<br><br>**Sample:** on a 20 s drive the green view index goes from 69 % under the trees to 0 % in the old town (mean 35 %). |
+| City | [crowd-map](projects/crowd-map) | Puts every pedestrian's feet on a top-down map in metres from one elevated camera, calibrated on zebra-crossing stripes: density in people per m², who is within 1 m of someone, walking speeds and flow directions, with a live map panel.<br><br>**Sample:** a busy crossing - 65 people on 294 m² on average (peak 79), 56 % within 1 m of someone, median walking speed 1.19 m/s; about 90 % of the people found on frames checked by eye. |
 | Aerial | [aerial-counting](projects/aerial-counting) | Counts vehicles, ships or planes in drone footage shot straight down, with rotated boxes: how many of each class, their length and width, and which way they point.<br><br>**Sample:** 44 objects over a crossroads; by eye, 43 vehicles and one sign. |
 | Safety | [depth-distance](projects/depth-distance) | Estimates the distance from one ordinary camera to every vehicle and person with a monocular depth model, with near / mid / far bands and proximity alerts - and measures the model against the road markings.<br><br>**Sample:** which of two vehicles is closer is right for 99 % of pairs more than 10 % apart in depth (97 % of all pairs); after scaling, median distances read 5 % (far) to 36 % (near) too long. A demo, not a safety system. |
 | Safety | [fall-detection](projects/fall-detection) | Spots falls from body pose: the fast upright-to-ground transition per person, how long they stay down, and an alarm when someone lies on the ground longer than N seconds; lying down slowly or bowing is reported separately. A demo on staged footage, not a safety device.<br><br>**Sample:** 7 of 9 staged aikido throws found within 0.3 s of the landing; the one person held down gets the alarm, about a second late. |
 | Safety | [platform-safety](projects/platform-safety) | Who steps beyond the platform-edge line, for how long, and whether the train is arriving, standing or leaving at that moment; stepping across while the train stands is logged as boarding, apart from violations. Follows a hand-held camera.<br><br>**Sample:** train arrives at 6.5 s and stands from 18.3 s; 7 boarding events (24.4 person-seconds beyond the line), no violations. |
+| Safety | [ppe-compliance](projects/ppe-compliance) | For every tracked worker, is a hard hat worn (prompt-free YOLOE names the head item on the person's crop) and a high-visibility vest (fluorescent colour on the torso), debounced per person; compliance over time and a violation log with a snapshot each, tracking reset at scene cuts. A demo, not a safety system.<br><br>**Sample:** two construction-site shots - 6 people and 4 violations, all right; every decided person-frame right (193 of 193 at 0.5 s steps). On a harder backlit clip, 4 of 6 violations are false "no vest". |
+| Safety | [lifting-posture](projects/lifting-posture) | Workplace ergonomics from body pose: trunk flexion and knee angle per person, every bend classed as bent back, semi-squat or bent knees by the knee at its deepest point, time per trunk band and risky time (trunk over 60° with straight knees); frontal views are flagged, not measured. Uses the medium pose model. A demo, not a safety assessment.<br><br>**Sample:** 3 of 3 lifts found, all bent back; trunk within 7° on 17 hand-labelled frames, 2.7 s over 60°. On the squat clip, 5 of 5 bends are bent knees. |
 | Operations | [camera-health](projects/camera-health) | Watches the camera itself, with classical OpenCV measures and no model: reports blurred, blocked, moved, too dark / washed out, frozen and scene cuts as debounced events against baselines learned in the first seconds. Cheap enough to sit in front of any other project.<br><br>**Sample:** 4 <em>simulated</em> faults (blur, cover, shift, freeze) on the motorway clip, all found as the right kind within 0.5-1.0 s; no false alarm on 4 untouched fixed cameras; the 4 real scene cuts of the wildlife clip found to the frame. |
 | Search | [video-search](projects/video-search) | Indexes a video once with the prompt-free YOLOE vocabulary (4,585 names), then answers "when is there a bus / trash can / dog?" from the index in milliseconds without the model: moments with peak confidence, how many at once, where, and the best frame. Finds kinds of objects only; names that describe people by gender, age, ethnicity, religion or appearance are left out of the index.<br><br>**Sample:** bus stop - people throughout, the bus in 6 moments (the model often calls it "recreational vehicle"), the trash can from 0:21, no dog; answered in about 40 ms. |
 | Engineering | [tracker-comparison](projects/tracker-comparison) | Does the choice of tracker change the count? Runs the detector once and feeds the same detections to six trackers (SORT, ByteTrack, OC-SORT, BoT-SORT, C-BIoU, McByte), then counts with each on six of the sample clips, against their counts by eye.<br><br>**Sample:** on the pedestrian clip the six count 11 to 16 crossings with matched settings (17-20 by eye) and 3 to 16 with the library defaults; on the motorway clip all six count 21 of 21 with matched settings (four of them 19 with the defaults). |
@@ -366,9 +408,13 @@ itself. [`projects/README.md`](projects/README.md) has the conventions.
 otherwise CPU; force one with `--device cpu` / `--device cuda:0`. On Windows `pip` installs the
 CPU-only PyTorch build by default, so for GPU inference install a CUDA build first, following the
 selector on [pytorch.org](https://pytorch.org/get-started/locally/), then run `pip install -e .`.
-All defaults use the smallest ("nano") model. On a desktop CPU (Intel Core i5-14600K) most demos
-take 15 seconds to a minute and a half; the longest are `stress-test` (about 2 minutes: five
-model passes per frame) and `text-reading` (about 2.5 minutes: a detector and a text recognizer).
+Most defaults use the smallest ("nano") model. Three use a bigger one, because their READMEs
+show nano falls short there: `lifting-posture` (medium pose), `ball-trajectory` (YOLOE small) and
+`background-replace` (medium segmentation). On a desktop CPU (Intel Core i5-14600K) most demos
+take 15 seconds to a minute and a half; the longest are `ball-trajectory` (about 5 minutes: the
+bigger model at 1280 px on every frame), `near-miss`, `lifting-posture` and `crowd-map` (about
+2.4 minutes each), `text-reading` (about 2.5 minutes: a detector and a text recognizer) and
+`stress-test` (about 2 minutes: five model passes per frame).
 With an RTX 5070 Ti most take 7 to 30 seconds and none more than 1.7 minutes. Each project
 README has its own timing table and says how it was measured.
 

@@ -1,0 +1,76 @@
+# PPE compliance - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# Two construction-site shots joined (Mixkit 24053 + 23511, see README "Sample video"); the
+# scene cut between them at 20.0 s resets the tracker.
+source: ../../assets/ppe-compliance/sample.mp4
+output_dir: ../../outputs/ppe-compliance
+
+# What every worker must wear: hard_hat, vest, or both.
+require: [hard_hat, vest]
+
+# People: COCO instance segmentation, person class only.
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt        # smallest COCO segmentation checkpoint, downloaded on first run
+  classes: [person]
+  confidence: 0.3
+  device: auto                   # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 30
+
+# The head question: prompt-free YOLOE on each person's crop, choosing among these names.
+# The body names are there so the torso gets a body name instead of a head name.
+# yoloe-26s-seg-pf.pt (40 MB) is the larger option (README "Measured").
+ppe_model:
+  backend: yoloe-seg
+  weights: yoloe-26n-seg-pf.pt   # prompt-free YOLOE-26 nano (16 MB), downloaded on first run
+  classes: [safety helmet, helmet, baseball hat, cap, hair,
+            safety vest, vest, jacket, business suit, shirt, coverall, overall, coat]
+  confidence: 0.05               # low on purpose: the most confident head item decides
+  duplicate_iou: null
+  imgsz: 640
+  device: auto
+
+min_person_height: 0.2           # people shorter than 20 % of the frame are "too small"
+
+hat:
+  hat_names: [safety helmet, helmet]          # a head item with one of these names = hard hat
+  head_names: [safety helmet, helmet, baseball hat, cap, hair]
+  head_band: [-0.1, 0.3]         # item centre from 10 % above the box top to 30 % down
+  min_coverage: 0.1              # the person's own mask covers >= 10 % of the item's box
+  min_confidence: 0.1            # a weaker hat name reads as "no hat"
+  crop_padding: [0.12, 0.08, 0.03]   # crop = box widened by 12 % each side, 8 % up, 3 % down
+
+vest:                            # OpenCV HSV: hue 0-180, saturation and value 0-255
+  yellow_hue: [24, 45]           # fluorescent yellow to lime
+  yellow_min_s: 60
+  yellow_min_v: 140
+  orange_hue: [172, 18]          # fluorescent orange-red (wraps through 0)
+  orange_min_s: 120
+  orange_min_v: 120
+  torso_band: [0.15, 0.55]       # rows of the person box searched (fractions from the top)
+  min_share: 0.05                # >= 5 % of the mask pixels there are hi-vis = vest
+  min_pixels: 100
+
+debounce:
+  check_every_s: 0.4             # each person is measured 2.5 times a second
+  window_s: 1.5                  # readings older than this are forgotten
+  min_votes: 3                   # known readings needed before a state is decided
+  agree: 0.6                     # share of them that must agree to set or change it
+  lost_s: 2.0                    # unseen this long = left the view (violation closed)
+
+scene_cut:
+  enabled: true
+  threshold: 0.3                 # colour-histogram distance between consecutive frames
+  min_gap_s: 1.0
+
+timeline_bin_s: 1.0              # compliance share over time, per second
+snapshot_height: 320
+panel: bottom-right
+
+annotation:
+  mask_opacity: 0.35
